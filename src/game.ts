@@ -356,7 +356,7 @@ export class Game {
     this.input.enabled = true; this.input.clearAll();
     this.el('fade').style.opacity = '0';
     if (this.input.isTouch) this.el('touch').classList.add('on');
-    else this.canvas.requestPointerLock?.();
+    else { try { (this.canvas.requestPointerLock?.() as unknown as Promise<void> | undefined)?.catch?.(() => { /* refused in a sandboxed frame: dragging still looks */ }); } catch { /* same */ } }
   }
 
   openMenu() {
