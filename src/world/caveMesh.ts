@@ -18,7 +18,9 @@ export function caveField(w: WorldGen, def: CaveDef) {
     let v = colCache.get(k);
     if (!v) {
       const h = w.height(x, z, true);
-      if (Number.isNaN(h)) {
+      const under = Number.isNaN(h) ? w.patchAt(x, z)?.under?.(x, z) : undefined;
+      if (under !== undefined) v = [under - 0.04, true, false];
+      else if (Number.isNaN(h)) {
         // an opening: walls rise to just above the surrounding rim
         let rim = Infinity;
         for (const rr of [0.6, 1.2, 2.0, 3.0, 4.5]) {

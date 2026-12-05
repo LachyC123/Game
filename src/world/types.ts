@@ -15,6 +15,9 @@ export interface GroundPatch extends Rect {
   res: number;
   /** null = no ground here (an opening the site covers with its own geometry) */
   height(x: number, z: number): number | null;
+  /** where height is null: the smooth level a cave's rock floor takes there (a rim ledge, a
+   *  passage floor). Without it the floor follows the lowest ground around the opening. */
+  under?(x: number, z: number): number;
   surface?(x: number, z: number, s: Surface): void;
 }
 

@@ -432,12 +432,13 @@ const sinkhole: Recipe = {
     const rimPatch: GroundPatch = {
       minX: Math.floor(x - 14), maxX: Math.ceil(x + 14), minZ: Math.floor(z - 14), maxZ: Math.ceil(z + 14), res: 0.5,
       height: (px, pz) => { const d = Math.hypot(px - x, pz - z); if (d < R) return null; return w.baseHeight(px, pz) - (1 - smoothstep(R, R + 6, d)) * 1.4; },
+      under: (px, pz) => w.baseHeight(px, pz) - 1.4,
       surface: (px, pz, s) => { const d = Math.hypot(px - x, pz - z); s.rock += (1 - smoothstep(R - 1, R + 2.5, d)) * 3; },
     };
     const ex = best.p, dx = ex.x - x, dz = ex.z - z, L = Math.hypot(dx, dz);
     // the way out: thin ground over the last legs is cut to a trench or an open slit
     const cut = passageCut((px, pz) => w.baseHeight(px, pz), cave.route.slice(-5));
-    const exitPatch: GroundPatch = { minX: cut.minX, maxX: cut.maxX, minZ: cut.minZ, maxZ: cut.maxZ, res: 0.5, height: cut.height, surface: (px, pz, s) => { s.rock += 1.6 * cut.rock(px, pz); } };
+    const exitPatch: GroundPatch = { minX: cut.minX, maxX: cut.maxX, minZ: cut.minZ, maxZ: cut.maxZ, res: 0.5, height: cut.height, under: cut.under, surface: (px, pz, s) => { s.rock += 1.6 * cut.rock(px, pz); } };
     const p = base(ctx, 'sinkhole', 40, {
       y: top, patches: [rimPatch, exitPatch], clear: [{ x, z, r: R + 3 }, { x: ex.x, z: ex.z, r: 5 }], name: 'A sinkhole',
       underground: caveVolumes(cave).map(v => ({ ...v, maxY: Math.max(v.maxY, top + 30) })),

@@ -175,6 +175,8 @@ export function passageCut(base: (x: number, z: number) => number, tail: V3[]) {
   };
   return {
     minX: Math.floor(minX - 4), maxX: Math.ceil(maxX + 4), minZ: Math.floor(minZ - 4), maxZ: Math.ceil(maxZ + 4),
+    /** the passage floor under the opening */
+    under(px: number, pz: number): number { return near(px, pz).fy; },
     /** 0..1: how much bare rock shows here (the cut and its banks, nowhere else) */
     rock(px: number, pz: number): number {
       const { d, fy } = near(px, pz);

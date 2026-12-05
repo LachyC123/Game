@@ -360,11 +360,12 @@ function cavePlan(w: WorldGen): SitePlan {
       let h = base - (1 - smoothstep(6.6, 12, d)) * 1.2;
       return h;
     },
+    under: (x, z) => w.baseHeight(x, z) - 1.2,
     surface: (x, z, s) => { const d = Math.hypot(x - sx, z - sz); s.rock += (1 - smoothstep(6, 9, d)) * 3; s.gravel += (1 - smoothstep(7, 12, d)); },
   };
   // the cliff slit: thin ground over the last legs is cut to a trench or an open slit
   const cut = passageCut((x, z) => w.baseHeight(x, z), def.route!.slice(-4));
-  const exitPatch: GroundPatch = { minX: cut.minX, maxX: cut.maxX, minZ: cut.minZ, maxZ: cut.maxZ, res: 0.5, height: cut.height, surface: (x, z, s) => { s.rock += 1.8 * cut.rock(x, z); } };
+  const exitPatch: GroundPatch = { minX: cut.minX, maxX: cut.maxX, minZ: cut.minZ, maxZ: cut.maxZ, res: 0.5, height: cut.height, under: cut.under, surface: (x, z, s) => { s.rock += 1.8 * cut.rock(x, z); } };
   return {
     id: 'reach:under', family: 'riftCave', x: 0, z: -150, y: -10, rot: 0, radius: 120, seed: 14,
     mods: [], patches: [sinkPatch, exitPatch], waters: [
