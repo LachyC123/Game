@@ -132,8 +132,7 @@ export function buildCaveMesh(w: WorldGen, def: CaveDef, cell = 0.6): CaveMesh {
     const cx = (pos[a * 3] + pos[b * 3] + pos[c * 3] + pos[d * 3]) / 4, cy = (pos[a * 3 + 1] + pos[b * 3 + 1] + pos[c * 3 + 1] + pos[d * 3 + 1]) / 4, cz = (pos[a * 3 + 2] + pos[b * 3 + 2] + pos[c * 3 + 2] + pos[d * 3 + 2]) / 4;
     const [top, hole, edge] = F.clipAt(cx, cz);
     if (!hole) return false;
-    // turf at the lip of an opening: only the rock floor tucked under it, no walls poking out
-    if (edge && !flat && cy > top - 0.6) return true;
+    void edge;
     // in an opening: keep the rock floor (horizontal faces, whose vertices can sit a little
     // above the clip line) and the cave walls below the rim; drop the band's side walls (a
     // lip at the rim) and its cap

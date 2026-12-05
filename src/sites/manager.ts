@@ -66,7 +66,10 @@ export class SiteManager {
   /** Are all sites that should exist around (x,z) built (so the player never stands on missing ground)? */
   readyAround(x: number, z: number) {
     for (const p of this.ctx.w.sitesNear(x, z, 60)) {
-      if (!this.loaded.has(p.id) && this.builders[p.family]) return false;
+      const inst = this.loaded.get(p.id);
+      if (!inst && this.builders[p.family]) return false;
+      // a cave's mesh is built off the main thread: until it exists, nobody may stand over it
+      if (inst?.ready && !inst.ready() && p.underground?.some(u => x >= u.minX && x <= u.maxX && z >= u.minZ && z <= u.maxZ)) return false;
     }
     return true;
   }

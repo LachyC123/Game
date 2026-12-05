@@ -40,6 +40,8 @@ export class Atmosphere {
   update(time: number, dt: number, cam: THREE.Vector3, world: WorldGen) {
     const t = ((time / DAY_LENGTH) % 1 + 1) % 1;
     this.dayFrac = t;
+    // the dome travels with the eye; the world goes on for ever, the sky must not end at the origin
+    this.sky.position.copy(cam);
     // sun path: rises in the east (+x), sets in the west, leaning south (+z)
     const ang = (t - 0.25) * Math.PI * 2;
     const elev = Math.sin(ang);

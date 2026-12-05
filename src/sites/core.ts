@@ -38,6 +38,8 @@ export interface SiteInstance {
   zones: Zone[];
   update?(dt: number, time: number, eye: THREE.Vector3): void;
   dispose?(): void;
+  /** false while part of the site's walkable ground is still being built (a cave mesh) */
+  ready?(): boolean;
 }
 
 export type Builder = (plan: SitePlan, ctx: SiteCtx) => SiteInstance;

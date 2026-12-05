@@ -175,6 +175,11 @@ export function passageCut(base: (x: number, z: number) => number, tail: V3[]) {
   };
   return {
     minX: Math.floor(minX - 4), maxX: Math.ceil(maxX + 4), minZ: Math.floor(minZ - 4), maxZ: Math.ceil(maxZ + 4),
+    /** 0..1: how much bare rock shows here (the cut and its banks, nowhere else) */
+    rock(px: number, pz: number): number {
+      const { d, fy } = near(px, pz);
+      return base(px, pz) - fy < 4.2 ? 1 - smoothstep(1.5, 4, d) : 0;
+    },
     height(px: number, pz: number): number | null {
       const b = base(px, pz);
       const { d, fy } = near(px, pz);

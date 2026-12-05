@@ -75,5 +75,6 @@ export function buildCave(plan: SitePlan, ctx: SiteCtx): SiteInstance {
     }
     plan.params.onUpdate?.(dt, time, eye, ctx);
   }, () => { alive = false; });
+  inst.ready = () => ready;
   return inst;
 }

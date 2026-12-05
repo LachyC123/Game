@@ -325,16 +325,21 @@ export function reachCaveDef(w: WorldGen): CaveDef {
   const lb: V3 = { x: 56.6, y: -4.6, z: -119.0 }, ld = Math.hypot(lb.x - r2.x, lb.z - r2.z);
   prims.push({ t: 'tunnel', a: { x: r2.x + (lb.x - r2.x) / ld * 2.2, y: -4.6, z: r2.z + (lb.z - r2.z) / ld * 2.2 }, b: lb, r: 2.1, ry: 1.9, floor: [-6.2, -6.2], ledge: 4 });
   // the way out: rising passage to a slit at the base of the river cliff
-  // (it curls west and back so the climb stays a walk, not a scramble)
-  const ex: V3[] = [{ x: 52, y: -11.4, z: -110 }, { x: 41, y: -8.4, z: -104.5 }, { x: 36.5, y: -3.4, z: -96 }, { x: 40.5, y: 0.6, z: -89.5 }, { x: CAVE_EXIT.x + 0.3, y: L + 1.9, z: CAVE_EXIT.z - 1.5 }, { x: CAVE_EXIT.x - 3.2, y: L + 1.6, z: CAVE_EXIT.z + 0.5 }];
-  for (let i = 0; i < ex.length - 1; i++) prims.push({ t: 'tunnel', a: ex[i], b: ex[i + 1], r: i === ex.length - 2 ? 1.25 : 1.9, ry: i >= ex.length - 2 ? 1.7 : 2.2, ...(i === 0 ? { floor: [-13.6, ex[1].y - 1.21] as [number, number] } : {}) });
+  // It curls east under the dry bank and back west to the slit (the river covers everything
+  // west of x≈41), climbing at an even grade so it stays a walk, not a scramble.
+  const exXZ: [number, number][] = [[52, -110], [59, -104], [58, -95], [52, -90], [47.5, -89.5], [CAVE_EXIT.x + 0.3, CAVE_EXIT.z - 1.5], [CAVE_EXIT.x - 3.2, CAVE_EXIT.z + 0.5]];
+  const exD = [0]; for (let i = 1; i < exXZ.length; i++) exD.push(exD[i - 1] + Math.hypot(exXZ[i][0] - exXZ[i - 1][0], exXZ[i][1] - exXZ[i - 1][1]));
+  const exTopFloor = L + 0.8, exRun = exD[exXZ.length - 2];
+  const exFloor = (i: number) => (i >= exXZ.length - 2 ? exTopFloor - (i - (exXZ.length - 2)) * 0.3 : -13.6 + (exTopFloor + 13.6) * exD[i] / exRun);
+  const ex: V3[] = exXZ.map(([x, z], i) => ({ x, y: exFloor(i) + (i >= exXZ.length - 2 ? 0.94 : 1.21), z }));
+  for (let i = 0; i < ex.length - 1; i++) prims.push({ t: 'tunnel', a: ex[i], b: ex[i + 1], r: i === ex.length - 2 ? 1.25 : 1.9, ry: i >= ex.length - 2 ? 1.7 : 2.2, floor: [exFloor(i), exFloor(i + 1)], ...(i < 2 ? { ledge: 4 } : {}) });
 
   const route: V3[] = [
     { x: sx + Math.cos(nd) * 8.5, y: w.baseHeight(sx + Math.cos(nd) * 8.5, sz + Math.sin(nd) * 8.5) - (1 - smoothstep(6.6, 12, 8.5)) * 1.2, z: sz + Math.sin(nd) * 8.5 }, { x: rimP.x, y: rimY, z: rimP.z }, ...hx.map(p => ({ x: p.x, y: p.y - 1.1, z: p.z })),
     { x: garden.x, y: bottom + 0.3, z: garden.z }, ...g.map(p => ({ x: p.x, y: p.y - 1.2, z: p.z })),
     { x: 55, y: -13.2, z: -114 }, { x: 61, y: -13.4, z: -108.5 }, { x: 63.5, y: -13.4, z: -107.5 }, { x: 68.2, y: -10.3, z: -114.2 }, { x: 62.5, y: -6.2, z: -120.2 }, { x: 58.6, y: -6.0, z: -119.2 },
     { x: 62.5, y: -6.2, z: -120.2 }, { x: 68.2, y: -10.3, z: -114.2 }, { x: 63.5, y: -13.4, z: -107.5 }, { x: 55, y: -13.2, z: -112 },
-    ...ex.map(p => ({ x: p.x, y: p.y - 1.1, z: p.z })),
+    ...ex.map((p, i) => ({ x: p.x, y: exFloor(i) + 0.1, z: p.z })),
   ];
   return {
     id: 'reach:under', prims, min: { x: -122, y: -16, z: -220 }, max: { x: 72, y: top + 3, z: -78 }, noiseAmp: 0.85, seed: 41, route, floodLine: -8.3,
@@ -359,7 +364,7 @@ function cavePlan(w: WorldGen): SitePlan {
   };
   // the cliff slit: thin ground over the last legs is cut to a trench or an open slit
   const cut = passageCut((x, z) => w.baseHeight(x, z), def.route!.slice(-4));
-  const exitPatch: GroundPatch = { minX: cut.minX, maxX: cut.maxX, minZ: cut.minZ, maxZ: cut.maxZ, res: 0.5, height: cut.height, surface: (x, z, s) => { s.rock += 1.5; } };
+  const exitPatch: GroundPatch = { minX: cut.minX, maxX: cut.maxX, minZ: cut.minZ, maxZ: cut.maxZ, res: 0.5, height: cut.height, surface: (x, z, s) => { s.rock += 1.8 * cut.rock(x, z); } };
   return {
     id: 'reach:under', family: 'riftCave', x: 0, z: -150, y: -10, rot: 0, radius: 120, seed: 14,
     mods: [], patches: [sinkPatch, exitPatch], waters: [
@@ -375,7 +380,6 @@ function cavePlan(w: WorldGen): SitePlan {
         { x: sx, z: sz, top: w.baseHeight(sx, sz), bottom: -9.8, r0: 3.4, r1: 5.2, s: 0.16 },
         { x: 59.6, z: -110.6, top: L + 0.4, bottom: -13.4, r0: 1.2, r1: 3.6, s: 0.2 },
         { x: DYE.glass.x, z: DYE.glass.z, top: L + 0.1, bottom: -13.4, r0: 0.55, r1: 1.6, s: 0.1 },
-        { x: CAVE_EXIT.x + 0.4, z: CAVE_EXIT.z - 0.6, top: L + 3.2, bottom: L - 0.4, r0: 0.9, r1: 1.6, s: 0.12 },
       ],
       onUpdate: (dt: number, time: number, eye: { x: number; y: number; z: number }, ctx: any) => {
         // looking up from the chamber at the pane of glass you stood on
