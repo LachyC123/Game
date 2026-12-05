@@ -83,7 +83,7 @@ chunk and district edges.
 | `03-occupied-room.jpg` | a lived-in cottage in a generated hamlet (`hamlet@4,-15#2`) |
 | `04-on-the-moving-crossing.jpg` | standing on the keeper's platform mid-river |
 | `05-rift-looking-back-to-daylight.jpg` | in the rift cave, looking up the slot to the sky |
-| `06-phone.jpg` | Pixel 7 emulation with touch controls |
+| `06-phone-touch.jpg` | Pixel 7 emulation with touch controls |
 
 ### Journeys (`npm run playtest` → `docs/playtest-report.json`)
 
