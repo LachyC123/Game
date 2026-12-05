@@ -9,8 +9,13 @@ export class Pipeline {
   private postScene = new THREE.Scene();
   private postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   post: THREE.ShaderMaterial;
-  lowW = 480; lowH = 270; scale = 3;
+  lowW = 480; lowH = 270;
+  /** device pixels per game pixel */
+  scale = 3;
+  /** game pixels along the shorter side of the screen (before the pixel-size choice) */
   targetH = 300;
+  /** the player's pixel-size choice: <1 chunkier, >1 finer */
+  pixelMul = 1;
 
   constructor(public canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: true });
@@ -58,12 +63,17 @@ export class Pipeline {
   }
 
   resize() {
-    const W = window.innerWidth, H = window.innerHeight;
-    this.scale = Math.max(1, Math.round(H / this.targetH));
-    this.lowW = Math.ceil(W / this.scale); this.lowH = Math.ceil(H / this.scale);
+    // Work in device pixels and from the shorter side, so a phone held upright gets the same
+    // pixel size as a desktop (sizing from CSS height made a portrait iPhone ~100 pixels wide,
+    // each one 12 device pixels across).
+    const dpr = Math.min(3, Math.max(1, window.devicePixelRatio || 1));
+    const Wd = Math.round(window.innerWidth * dpr), Hd = Math.round(window.innerHeight * dpr);
+    const short = Math.min(Wd, Hd);
+    this.scale = Math.max(1, Math.floor(short / (this.targetH * this.pixelMul)));
+    this.lowW = Math.ceil(Wd / this.scale); this.lowH = Math.ceil(Hd / this.scale);
     this.renderer.setSize(this.lowW, this.lowH, false);
-    this.canvas.style.width = this.lowW * this.scale + 'px';
-    this.canvas.style.height = this.lowH * this.scale + 'px';
+    this.canvas.style.width = (this.lowW * this.scale) / dpr + 'px';
+    this.canvas.style.height = (this.lowH * this.scale) / dpr + 'px';
     this.rt.setSize(this.lowW, this.lowH);
     (this.post.uniforms.uRes.value as THREE.Vector2).set(this.lowW, this.lowH);
   }

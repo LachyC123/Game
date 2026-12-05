@@ -50,7 +50,9 @@ make any existing install reachable with `NODE_PATH`. To run only some journeys,
 
 Head bob is **off** by default (Esc → settings). The settings also hold look sensitivity,
 invert Y, field of view, volume, reduced motion, brisk-walk toggle, use prompts, the hour,
-and graphics quality (light / balanced / full).
+graphics quality (light / balanced / full), and pixel size (chunky / normal / fine).
+The pixel size is worked out from the shorter side of the screen in device pixels, so a
+phone held upright gets about the same size of pixel as a desktop.
 
 ## What's here
 
@@ -109,6 +111,7 @@ chunk and district edges.
 | `06-phone-touch.jpg` | Pixel 7 emulation with touch controls |
 | `07-walking-together.jpg` | fifteen people following along the river path, looking back |
 | `08-resting-together.jpg` | the same group sitting down round you after you stop |
+| `09-phone-pixel-size.jpg` | iPhone 13 emulation: before the pixel-size fix, after (normal), and fine |
 
 ### Journeys (`npm run playtest` → `docs/playtest-report.json`)
 
@@ -295,7 +298,6 @@ The brief asked for this list in plain terms:
 - Sinkhole rims read as a dark rocky dish around a central well, and a few slivers show at
   rim edges.
 - The dye-house recess is dark.
-- At the lowest quality on a phone, the pixel scale gets very coarse.
 
 ## Developer notes
 

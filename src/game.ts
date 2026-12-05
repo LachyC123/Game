@@ -9,7 +9,7 @@ import { Input } from './player/input';
 import { InteractionSet, Interactable, zoneHas } from './player/interact';
 import { WorldGen, DEFAULT_SEED, GENERATOR_VERSION } from './world/worldgen';
 import { SPAWN } from './world/reach';
-import { loadSettings, saveSettings, qualityParams, Settings } from './ui/settings';
+import { loadSettings, saveSettings, qualityParams, pixelMul, Settings } from './ui/settings';
 import { lanternUniform, caveDarkUniform } from './render/materials';
 import { spriteUniforms } from './render/sprites';
 import { SIM } from './world/simstate';
@@ -145,7 +145,7 @@ export class Game {
     this.seed = seed;
     this.world = new WorldGen(seed);
     const q = qualityParams(this.settings.quality);
-    this.pipe.targetH = q.targetH;
+    this.pipe.targetH = q.targetH; this.pipe.pixelMul = pixelMul(this.settings.pixel); this.onResize();
     this.streamer = new Streamer(seed, this.col, q, q.workers);
     this.scene.add(this.streamer.root);
     this.atmo = new Atmosphere(this.scene, q.shadows, q.far);
@@ -256,6 +256,8 @@ export class Game {
     bindCheck('sBt', 'briskToggle'); bindCheck('sPrompts', 'prompts'); bindCheck('sClock', 'showClock');
     const sq = this.el('sQ') as HTMLSelectElement; sq.value = s.quality;
     sq.onchange = () => { s.quality = sq.value as Settings['quality']; saveSettings(s); this.hint('Graphics change applies when you next open the game.'); };
+    const sp = this.el('sPx') as HTMLSelectElement; sp.value = s.pixel;
+    sp.onchange = () => { s.pixel = sp.value as Settings['pixel']; saveSettings(s); this.pipe.pixelMul = pixelMul(s.pixel); this.onResize(); };
     this.el('bResume').onclick = () => { menu.classList.remove('on'); this.resume(); };
     this.el('bRecover').onclick = () => { menu.classList.remove('on'); this.player.recover(); this.resume(); };
     this.el('tMenu').addEventListener('touchstart', (e) => { e.preventDefault(); this.openMenu(); });
