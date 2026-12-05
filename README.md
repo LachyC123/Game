@@ -119,19 +119,25 @@ is test staging, not a player ability. On long walks the test re-aims the view e
 hundred milliseconds, standing in for a hand on the mouse. Waits are counted in game time,
 because software rendering runs the game far slower than real time.
 
-**Latest full run: 31/31 checks passed.**
+**Latest full run: 42/42 checks passed.**
 1. **First launch.** The drawing is raised, then the line about the fold, then he puts it
    away. W walks 7.7 m. A mouse drag turns the view. Q brings the drawing out. Esc opens
    settings, and head bob is off. After a save and reload, the card offers "Walk on" and
    "Begin a new walk", and he wakes where he stood.
-2. **The bell.** Walked in through the squeeze with W, from x −58.5 to x −65.8; the roof is
-   overhead.
+2. **The bell.** Walked in through the squeeze with W, from x −58.5 to x −65.7; the roof is
+   overhead. Two companions came through the squeeze behind and stand inside too.
 3. **The cottage.** The house is planned as lived in, and its walls hold when walking about.
 4. **The crossing.** Walked up the ramp onto the platform, then carried 6.1 m across the
-   river while standing still.
+   river while standing still. Three companions waded after, staying 2.4–4.7 m away.
 5. **The cave.** Walked down the spiral with W: 30 waypoints, 21 m of descent.
 6. **The phone (Pixel 7 emulation).** All five touch buttons are inside the screen. The left
-   thumb walks 13.9 m, a right-side drag looks around, and the drawing and menu buttons work.
+   thumb walks 14.1 m, a right-side drag looks around, and the drawing and menu buttons work.
+
+7. **Meeting another searcher.** The searcher by the fire up the bank from the start is
+   sitting there; looking at them offers *speak*; E makes them say their line once, in
+   quotes, and join. Walking on, they keep 3.5 m behind. With 14 more added by the developer
+   tool, fifteen follow in a loose column (farthest 19.9 m). Stopping, 13 of 15 sit down
+   around you. After a save and a reload all fifteen are back, within 3.6 m.
 
 None of the journeys logged a page error.
 
@@ -235,8 +241,14 @@ frame.
 
 | run | quality | frame rate (median) | draw calls | triangles |
 |---|---|---|---|---|
-| desktop, 1280×720 at device scale 2 (2560×1440) | full | **2.8 fps** | 55 | 369k |
-| Pixel 7 emulation (1082×2202 physical) | light | **28 fps** | — | — |
+| desktop, 1280×720 at device scale 2 (2560×1440) | full | **3.9 fps** | 75 | 374k |
+| Pixel 7 emulation (1082×2202 physical) | light | **24 fps** | — | — |
+
+The draw calls rose from 55 to 75 with this change. On the opening bank the first searcher
+and their campfire are now in view: one figure is the full set of instanced body parts plus
+their shadows, and the camp adds a few meshes. More people in view don't add more calls.
+The phone figure moved from 28 to 24 fps between runs. I haven't separated how much of that
+is the extra figure and how much is run-to-run variation on a shared CPU.
 
 The desktop figure is CPU rasterisation of 3.7 million pixels with shadows. It is not a
 prediction for a GPU. The phone run uses the "light" setting it picks by default.

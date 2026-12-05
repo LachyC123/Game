@@ -1,5 +1,5 @@
 {
-  "when": "2026-12-05T12:34:02.657Z",
+  "when": "2026-12-05T13:25:32.506Z",
   "renderer": "Chromium + SwiftShader (software)",
   "journeys": [
     {
@@ -32,7 +32,7 @@
           "name": "W walks forward",
           "ok": true,
           "detail": {
-            "metres": 7.65
+            "metres": 7.63
           }
         },
         {
@@ -69,12 +69,12 @@
             "before": [
               4.4,
               1.7,
-              3.7
+              3.5
             ],
             "after": [
               4.4,
               1.7,
-              3.7
+              3.5
             ]
           }
         },
@@ -98,7 +98,7 @@
               -183.6
             ],
             "to": [
-              -65.8,
+              -65.7,
               4.9,
               -183.6
             ]
@@ -107,6 +107,22 @@
         {
           "name": "standing under the bell (roof overhead)",
           "ok": true
+        },
+        {
+          "name": "companions followed through the squeeze and stand inside too",
+          "ok": true,
+          "detail": [
+            [
+              -69.6,
+              5.7,
+              -183.1
+            ],
+            [
+              -68.5,
+              5.4,
+              -183.2
+            ]
+          ]
         },
         {
           "name": "no page errors",
@@ -153,6 +169,17 @@
           }
         },
         {
+          "name": "companions wade after you, keeping within reach",
+          "ok": true,
+          "detail": {
+            "metres": [
+              2.4,
+              3.6,
+              4.7
+            ]
+          }
+        },
+        {
           "name": "no page errors",
           "ok": true,
           "detail": []
@@ -168,6 +195,73 @@
           "detail": {
             "waypoints": 30,
             "descended": 21.1
+          }
+        },
+        {
+          "name": "no page errors",
+          "ok": true,
+          "detail": []
+        }
+      ]
+    },
+    {
+      "name": "Meeting another searcher; walking on together",
+      "checks": [
+        {
+          "name": "a searcher waits by a fire up the bank from the start",
+          "ok": true,
+          "detail": {
+            "at": [
+              -3,
+              -30
+            ],
+            "pose": "sit"
+          }
+        },
+        {
+          "name": "looking at them offers \"speak\"",
+          "ok": true,
+          "detail": {
+            "focus": "searcher@reach#0"
+          }
+        },
+        {
+          "name": "they speak about their own child, once",
+          "ok": true,
+          "detail": "“My eldest went to fetch the lambs in before the thaw. I've stopped counting the days. I still count the hills. I don't want to search alone any more. Which way are you going?”"
+        },
+        {
+          "name": "and join you",
+          "ok": true
+        },
+        {
+          "name": "they keep up a few steps behind as you walk",
+          "ok": true,
+          "detail": {
+            "gap": 3.48
+          }
+        },
+        {
+          "name": "fifteen companions follow in a loose column",
+          "ok": true,
+          "detail": {
+            "farthest": 19.9,
+            "n": 15
+          }
+        },
+        {
+          "name": "when you stop, they gather round and most sit down",
+          "ok": true,
+          "detail": {
+            "sitting": 13
+          }
+        },
+        {
+          "name": "after save and reload they are all still with you",
+          "ok": true,
+          "detail": {
+            "n": 15,
+            "far": 3.6225452064650017
           }
         },
         {
@@ -229,7 +323,7 @@
           "name": "left thumb walks",
           "ok": true,
           "detail": {
-            "metres": 13.85
+            "metres": 14.11
           }
         },
         {
@@ -257,14 +351,14 @@
   ],
   "perf": {
     "desktop1280": {
-      "medianFps": 2.8,
-      "minFps": 1,
-      "drawCalls": 55,
-      "triangles": 368856,
+      "medianFps": 3.9,
+      "minFps": 1.8,
+      "drawCalls": 75,
+      "triangles": 374325,
       "quality": "high"
     },
     "phoneEmulation": {
-      "medianFps": 28,
+      "medianFps": 24.2,
       "quality": "low",
       "viewport": {
         "width": 412,

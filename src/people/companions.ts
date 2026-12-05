@@ -298,8 +298,20 @@ export class Companions {
         b.y = lerp(b.y, !Number.isNaN(h) && Math.abs(h - gy) < 1.5 && !tightHere ? h : gy, Math.min(1, dt * 10));
       }
       // personal space: nobody walks through you
-      { const px = b.x - p.x, pz = b.z - p.z, pd = Math.hypot(px, pz);
-        if (pd < 1.1 && !player.riding && Math.abs(b.y - p.y) < 1.5) { const k = pd > 1e-3 ? 1.1 / pd : 0; if (k) { b.x = p.x + px * k; b.z = p.z + pz * k; } } }
+      // and nobody plants themselves right in front of your eyes (riding, they keep further off)
+      { const dy = Math.abs(b.y - p.y);
+        if (dy < (player.riding ? 3.5 : 1.5)) {
+          const R = player.riding ? 2.4 : 1.1;
+          let px = b.x - p.x, pz = b.z - p.z; const pd = Math.hypot(px, pz);
+          if (pd < R && pd > 1e-3) { b.x = p.x + px * R / pd; b.z = p.z + pz * R / pd; px = b.x - p.x; pz = b.z - p.z; }
+          const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw);
+          const along = px * fx + pz * fz, lat = px * -fz + pz * fx;
+          const LAT = 0.85, AHEAD = player.riding ? 4 : 2.2;
+          if (along > 0 && along < AHEAD && Math.abs(lat) < LAT && (!tightHere || player.riding)) {
+            const nl = (lat >= 0 ? 1 : -1) * LAT;
+            b.x = p.x + fx * along - fz * nl; b.z = p.z + fz * along + fx * nl;
+          }
+        } }
       // stride and facing
       const moved = Math.hypot(b.x - f.px, b.z - f.pz); f.px = b.x; f.pz = b.z;
       const speed = moved / Math.max(dt, 1e-4);

@@ -270,6 +270,7 @@ if (!ONLY || ONLY.includes('7')) {
   await gsleep(page, 14);
   const sitting = await G(page, () => window.__game.companions.followers.filter((f) => f.body.pose === 'sit').length);
   check(j, 'when you stop, they gather round and most sit down', sitting >= 7, { sitting });
+  await G(page, () => { window.__game.player.pitch = -0.3; }); await gsleep(page, 0.6);
   await shot(page, '08-resting-together');
   await G(page, () => window.__game.saveNow('playtest'));
   await sleep(800);

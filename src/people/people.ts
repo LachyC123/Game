@@ -38,12 +38,15 @@ export class PeopleRenderer {
     const g = this.geos;
     g.coat = new THREE.CylinderGeometry(0.17, 0.3, 0.92, 9).translate(0, 0.9, 0);
     g.collar = new THREE.CylinderGeometry(0.15, 0.2, 0.09, 9).translate(0, 1.33, 0);
-    g.head = new THREE.SphereGeometry(0.125, 9, 7).translate(0, 1.5, -0.01);
-    // two dark eyes and a brow line, enough at this pixel scale to give a face a direction
+    // the nose is skin, so it reads by its shading rather than as a dark mark (which looked like an open mouth)
+    g.head = mergeGeometries([
+      new THREE.SphereGeometry(0.125, 9, 7).translate(0, 1.5, -0.01),
+      new THREE.BoxGeometry(0.032, 0.05, 0.04).translate(0, 1.475, -0.13),
+    ]);
+    // two dark eyes, enough at this pixel scale to give a face a direction
     g.eyes = mergeGeometries([
-      new THREE.BoxGeometry(0.03, 0.026, 0.02).translate(-0.047, 1.51, -0.124),
-      new THREE.BoxGeometry(0.03, 0.026, 0.02).translate(0.047, 1.51, -0.124),
-      new THREE.BoxGeometry(0.03, 0.045, 0.03).translate(0, 1.47, -0.135),
+      new THREE.BoxGeometry(0.032, 0.024, 0.02).translate(-0.047, 1.512, -0.124),
+      new THREE.BoxGeometry(0.032, 0.024, 0.02).translate(0.047, 1.512, -0.124),
     ]);
     // hoods and hair are open at the front (-z) so the face shows
     const OPEN = 1.7;
