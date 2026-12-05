@@ -11,9 +11,9 @@ export interface CaveMesh { pos: Float32Array; nrm: Float32Array; col: Float32Ar
 
 export function caveField(w: WorldGen, def: CaveDef) {
   const n = new Noise(def.seed);
-  const colCache = new Map<number, [number, boolean]>();
+  const colCache = new Map<number, [number, boolean, boolean]>();
   /** ground clip: [top of the void, is this column an opening] */
-  const clipAt = (x: number, z: number): [number, boolean] => {
+  const clipAt = (x: number, z: number): [number, boolean, boolean] => {
     const k = Math.round(x * 4) * 100003 + Math.round(z * 4);
     let v = colCache.get(k);
     if (!v) {
@@ -25,15 +25,30 @@ export function caveField(w: WorldGen, def: CaveDef) {
           for (let a = 0; a < 8; a++) { const hh = w.height(x + Math.cos(a * 0.785) * rr, z + Math.sin(a * 0.785) * rr, true); if (!Number.isNaN(hh)) rim = Math.min(rim, hh); }
           if (rim < Infinity) break;
         }
-        v = [rim < Infinity ? rim + 0.1 : w.baseHeight(x, z) - 1, true];
-      } else v = [h - 0.35, false];
+        v = [rim < Infinity ? rim - 0.04 : w.baseHeight(x, z) - 1, true, false];
+      } else {
+        // ground right at the edge of an opening: run the rock floor a little way under the turf
+        // (just below it) so there is no crack between the two for a foot to catch in
+        let edge = false;
+        for (let a = 0; a < 8 && !edge; a++) if (Number.isNaN(w.height(x + Math.cos(a * 0.785) * 0.8, z + Math.sin(a * 0.785) * 0.8, true))) edge = true;
+        v = edge ? [h - 0.06, true, true] : [h - 0.35, false, false];
+      }
       if (colCache.size > 400000) colCache.clear();
       colCache.set(k, v);
     }
     return v;
   };
   const sub = (prims: CavePrim[]): CaveDef => ({ ...def, prims });
-  return { n, clipAt, sub, d: (d: CaveDef, x: number, y: number, z: number) => Math.max(caveSdf(d, n, x, y, z), y - clipAt(x, z)[0]) };
+  // Under ordinary ground the cave is capped just below the terrain. In an opening the
+  // rock gets its own floor at rim height (so the ground between the rim and the void is
+  // solid underfoot), a band of air (wider than two cells, so sampling cannot miss it) above it, then a cap whose faces are dropped.
+  const field = (d: CaveDef, x: number, y: number, z: number) => {
+    const [top, hole] = clipAt(x, z);
+    const c = caveSdf(d, n, x, y, z);
+    if (!hole) return Math.max(c, y - top);
+    return Math.max(Math.min(c, top - y), y - (top + 1.6));
+  };
+  return { n, clipAt, sub, d: field };
 }
 
 export function buildCaveMesh(w: WorldGen, def: CaveDef, cell = 0.6): CaveMesh {
@@ -113,17 +128,20 @@ export function buildCaveMesh(w: WorldGen, def: CaveDef, cell = 0.6): CaveMesh {
   }
   // faces: one quad per sign-changing grid edge, between the four cells sharing it
   const idx: number[] = [];
-  const clipFace = (a: number, b: number, c: number, d: number) => {
+  const clipFace = (a: number, b: number, c: number, d: number, flat: boolean) => {
     const cx = (pos[a * 3] + pos[b * 3] + pos[c * 3] + pos[d * 3]) / 4, cy = (pos[a * 3 + 1] + pos[b * 3 + 1] + pos[c * 3 + 1] + pos[d * 3 + 1]) / 4, cz = (pos[a * 3 + 2] + pos[b * 3 + 2] + pos[c * 3 + 2] + pos[d * 3 + 2]) / 4;
-    const [top, hole] = F.clipAt(cx, cz);
+    const [top, hole, edge] = F.clipAt(cx, cz);
     if (!hole) return false;
-    // in an opening: drop the lid but keep the cave walls
-    const cs = caveSdf(def, F.n, cx, cy, cz);
-    return cy - top > cs - 0.05;
+    // turf at the lip of an opening: only the rock floor tucked under it, no walls poking out
+    if (edge && !flat && cy > top - 0.6) return true;
+    // in an opening: keep the rock floor (horizontal faces, whose vertices can sit a little
+    // above the clip line) and the cave walls below the rim; drop the band's side walls (a
+    // lip at the rim) and its cap
+    return flat ? cy > top + 0.8 : cy > top + 0.05;
   };
-  const quad = (a: number | undefined, b: number | undefined, c: number | undefined, d: number | undefined, flip: boolean) => {
+  const quad = (a: number | undefined, b: number | undefined, c: number | undefined, d: number | undefined, flip: boolean, flat = false) => {
     if (a === undefined || b === undefined || c === undefined || d === undefined) return;
-    if (clipFace(a, b, c, d)) return;
+    if (clipFace(a, b, c, d, flat)) return;
     if (flip) idx.push(a, c, b, a, d, c); else idx.push(a, b, c, a, c, d);
   };
   for (const key of samples.keys()) {
@@ -137,7 +155,7 @@ export function buildCaveMesh(w: WorldGen, def: CaveDef, cell = 0.6): CaveMesh {
         quad(vmap.get(ckey(gi, gj - 1, gk - 1)), vmap.get(ckey(gi, gj, gk - 1)), vmap.get(ckey(gi, gj, gk)), vmap.get(ckey(gi, gj - 1, gk)), s0 < 0);
       const sy = sample(gi, gj + 1, gk);
       if ((s0 < 0) !== (sy < 0) && gi > 0 && gk > 0)
-        quad(vmap.get(ckey(gi - 1, gj, gk - 1)), vmap.get(ckey(gi - 1, gj, gk)), vmap.get(ckey(gi, gj, gk)), vmap.get(ckey(gi, gj, gk - 1)), s0 < 0);
+        quad(vmap.get(ckey(gi - 1, gj, gk - 1)), vmap.get(ckey(gi - 1, gj, gk)), vmap.get(ckey(gi, gj, gk)), vmap.get(ckey(gi, gj, gk - 1)), s0 < 0, true);
       const sz = sample(gi, gj, gk + 1);
       if ((s0 < 0) !== (sz < 0) && gi > 0 && gj > 0)
         quad(vmap.get(ckey(gi - 1, gj - 1, gk)), vmap.get(ckey(gi, gj - 1, gk)), vmap.get(ckey(gi, gj, gk)), vmap.get(ckey(gi - 1, gj, gk)), s0 < 0);

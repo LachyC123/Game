@@ -48,7 +48,7 @@ export const PROVINCE_TYPES: Record<string, ProvinceType> = {
     grassTint: [0.9, 1.0, 0.92], drygrassTint: [0.96, 0.9, 0.86], rockTint: [0.92, 0.93, 0.98], mudTint: [0.95, 0.95, 1], rockiness: 0.8,
     sky: { zenith: [0.36, 0.52, 0.68], horizon: [0.78, 0.82, 0.86], haze: [0.72, 0.76, 0.8] },
     veg: { reeds: 0.2, sedge: 0.6, gorse: 0.3, flowers: 0.5, heather: 1.2, birch: 1.3, pine: 0.2, thorn: 0.2, grass: 1 },
-    families: { shepherdHut: 2, cairn: 2, sinkhole: 1.5, balconies: 1.2, hamlet: 1, windOrgan: 1.5, quarry: 1, walker: 0.8, millHouse: 1 },
+    families: { shepherdHut: 2, cairn: 2, sinkhole: 1.5, balconies: 1.2, hamlet: 1, windOrgan: 1.5, quarry: 0.35, walker: 0.8, millHouse: 1 },
     stone: ['greyGranite', 'blueVein'], windiness: 1.3,
   },
   basaltSteps: {
@@ -56,7 +56,7 @@ export const PROVINCE_TYPES: Record<string, ProvinceType> = {
     grassTint: [0.86, 0.94, 0.86], drygrassTint: [0.9, 0.88, 0.82], rockTint: [0.6, 0.62, 0.7], mudTint: [0.8, 0.8, 0.85], rockiness: 1.3,
     sky: { zenith: [0.3, 0.46, 0.64], horizon: [0.74, 0.78, 0.82], haze: [0.66, 0.7, 0.76] },
     veg: { reeds: 0.1, sedge: 0.5, gorse: 0.2, flowers: 0.3, heather: 0.4, birch: 0.2, pine: 1.0, thorn: 0.1, grass: 0.8 },
-    families: { balconies: 2.5, sinkhole: 2.5, cairn: 1.2, shepherdHut: 1, quarry: 0.8, windOrgan: 0.8, ribs: 0.4 },
+    families: { balconies: 2.5, sinkhole: 2.5, cairn: 1.2, shepherdHut: 1, quarry: 0.3, windOrgan: 0.8, ribs: 0.4 },
     stone: ['basalt'], windiness: 1.4,
   },
   saltFlats: {
@@ -72,7 +72,7 @@ export const PROVINCE_TYPES: Record<string, ProvinceType> = {
     grassTint: [0.92, 1.02, 0.86], drygrassTint: [1.0, 0.98, 0.84], rockTint: [1.25, 1.22, 1.15], mudTint: [1.1, 1.05, 1.0], rockiness: 0.7,
     sky: { zenith: [0.34, 0.55, 0.74], horizon: [0.82, 0.86, 0.86], haze: [0.78, 0.8, 0.8] },
     veg: { reeds: 0.1, sedge: 0.4, gorse: 0.7, flowers: 1.1, heather: 0.2, birch: 0.2, pine: 0, thorn: 1.0, grass: 1.2 },
-    families: { ribs: 3, windOrgan: 2, quarry: 1.5, cairn: 1.2, shepherdHut: 1.2, hamlet: 1, balconies: 0.5, walker: 0.6 },
+    families: { ribs: 3, windOrgan: 2, quarry: 0.5, cairn: 1.2, shepherdHut: 1.2, hamlet: 1, balconies: 0.5, walker: 0.6 },
     stone: ['blueVein', 'whiteLime'], windiness: 1.5,
   },
 };

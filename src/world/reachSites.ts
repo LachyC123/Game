@@ -2,9 +2,9 @@
 // SitePlan contract that generated recipes use.
 import type { WorldGen } from './worldgen';
 import { SitePlan, GroundPatch, WaterDef, Surface } from './types';
-import { smoothstep, clamp, V2, segDist2 } from '../core/math';
+import { smoothstep, clamp, lerp, V2, segDist2 } from '../core/math';
 import { L, BELL, WHEEL, RIFT, SINKHOLE, CAVE_EXIT, CROSSING, GRAZE_E, GRAZE_W } from './reach';
-import { bellOuterTop, bellInnerTop, BELL_LIP_R, BELL_LIP_MINOR, BELL_AX, LOFT, CaveDef, V3, helix, caveVolumes } from './shapes';
+import { bellOuterTop, bellInnerTop, BELL_LIP_R, BELL_LIP_MINOR, BELL_AX, LOFT, CaveDef, V3, helix, caveVolumes, passageCut } from './shapes';
 import type { Route } from './planner';
 import { SIM } from './simstate';
 
@@ -287,11 +287,15 @@ export function reachCaveDef(w: WorldGen): CaveDef {
   const top = w.baseHeight(sx, sz);
   const bottom = -9.5;
   // the open well and a spiral ledge winding down around it
-  prims.push({ t: 'shaft', c: { x: sx, y: 0, z: sz }, r: 3.1, top: top + 6, bottom: bottom - 1.5 });
+  prims.push({ t: 'shaft', c: { x: sx, y: 0, z: sz }, r: 3.1, top: top + 6, bottom: bottom - 0.45 });
   const hx = helix({ x: sx, y: 0, z: sz }, 5.0, top - 1.2, bottom + 0.6, 2.6, 0.3, 46);
-  for (let i = 0; i < hx.length - 1; i++) prims.push({ t: 'tunnel', a: hx[i], b: hx[i + 1], r: 2.1, ry: 2.0 });
+  for (let i = 0; i < hx.length - 1; i++) prims.push({ t: 'tunnel', a: hx[i], b: hx[i + 1], r: 2.1, ry: 2.0, ledge: 1.6 });
   // entry notch so the ledge meets daylight at the rim
-  prims.push({ t: 'tunnel', a: { x: hx[0].x + 4, y: top + 1.2, z: hx[0].z + 1.5 }, b: hx[0], r: 2.0 });
+  // it starts right at the rim, where the sagging ground is only a little above the ledge
+  const nd = Math.atan2(hx[0].z + 1.5 - sz, hx[0].x + 4 - sx);
+  const rimP = { x: sx + Math.cos(nd) * 6.5, z: sz + Math.sin(nd) * 6.5 };
+  const rimY = w.baseHeight(rimP.x, rimP.z) - (1 - smoothstep(6.6, 12, 6.6)) * 1.2;
+  prims.push({ t: 'tunnel', a: { x: rimP.x, y: rimY + 1.1, z: rimP.z }, b: hx[0], r: 2.0, floor: [rimY - 0.05, hx[0].y - 1.1] });
   const garden: V3 = { x: sx + 5, y: bottom + 3.2, z: sz + 3 };
   prims.push({ t: 'room', c: garden, rx: 9, ry: 6.5, rz: 8, floor: bottom - 0.2 });
   // long gallery east under the river with an old flood shelf
@@ -306,20 +310,30 @@ export function reachCaveDef(w: WorldGen): CaveDef {
   // the dark double-height chamber beneath the rift
   const ch: V3 = { x: 59.5, y: -8.5, z: -114 };
   prims.push({ t: 'room', c: ch, rx: 10, ry: 8.5, rz: 9.5, floor: -13.6 });
+  // the gallery's last reach down into the chamber, easing to its floor
+  const gl = g[g.length - 1];
+  prims.push({ t: 'tunnel', a: gl, b: { x: 54.5, y: -11.6, z: -114.6 }, r: 2.4, ry: 2.3, floor: [gl.y - 1.27, -13.6] });
   prims.push({ t: 'slot', c: { x: 59.4, y: 0, z: -112.6 }, hx: 2.2, hz: 5.4, rot: 0, bottom: -9, top: 6 });
   prims.push({ t: 'slot', c: { x: 57.4, y: 0, z: -116.4 }, hx: 1.3, hz: 1.4, rot: 0, bottom: -9, top: 4 });
   // ramp up the north wall to the ledge under the waterwheel
-  prims.push({ t: 'tunnel', a: { x: 66, y: -11.4, z: -117 }, b: { x: 62.5, y: -6.0, z: -120.2 }, r: 1.6, ry: 1.9 });
+  // a shelf climbing the chamber wall in two legs, kept as rock where it crosses the chamber's air
+  const r0: V3 = { x: 63.5, y: -11.8, z: -107.5 }, r1: V3 = { x: 68.2, y: -8.6, z: -114.2 }, r2: V3 = { x: 62.5, y: -4.6, z: -120.2 };
+  prims.push({ t: 'tunnel', a: r0, b: r1, r: 1.6, ry: 1.9, floor: [-13.6, -10.3], ledge: 3.5 });
+  prims.push({ t: 'tunnel', a: r1, b: r2, r: 1.6, ry: 1.9, floor: [-10.3, -6.2], ledge: 3.5 });
   prims.push({ t: 'room', c: { x: 58.6, y: -4.9, z: -119.2 }, rx: 3.2, ry: 2.0, rz: 2.2, floor: -6.2 });
+  // the ledge itself: a shelf of rock standing out over the chamber
+  const lb: V3 = { x: 56.6, y: -4.6, z: -119.0 }, ld = Math.hypot(lb.x - r2.x, lb.z - r2.z);
+  prims.push({ t: 'tunnel', a: { x: r2.x + (lb.x - r2.x) / ld * 2.2, y: -4.6, z: r2.z + (lb.z - r2.z) / ld * 2.2 }, b: lb, r: 2.1, ry: 1.9, floor: [-6.2, -6.2], ledge: 4 });
   // the way out: rising passage to a slit at the base of the river cliff
-  const ex: V3[] = [{ x: 52, y: -11.4, z: -110 }, { x: 47.5, y: -7.5, z: -101 }, { x: 46.2, y: -2.5, z: -92 }, { x: CAVE_EXIT.x + 0.3, y: L + 1.9, z: CAVE_EXIT.z - 1.5 }, { x: CAVE_EXIT.x - 3.2, y: L + 1.6, z: CAVE_EXIT.z + 0.5 }];
-  for (let i = 0; i < ex.length - 1; i++) prims.push({ t: 'tunnel', a: ex[i], b: ex[i + 1], r: i === ex.length - 2 ? 1.25 : 1.9, ry: i >= ex.length - 2 ? 1.7 : 2.2 });
+  // (it curls west and back so the climb stays a walk, not a scramble)
+  const ex: V3[] = [{ x: 52, y: -11.4, z: -110 }, { x: 41, y: -8.4, z: -104.5 }, { x: 36.5, y: -3.4, z: -96 }, { x: 40.5, y: 0.6, z: -89.5 }, { x: CAVE_EXIT.x + 0.3, y: L + 1.9, z: CAVE_EXIT.z - 1.5 }, { x: CAVE_EXIT.x - 3.2, y: L + 1.6, z: CAVE_EXIT.z + 0.5 }];
+  for (let i = 0; i < ex.length - 1; i++) prims.push({ t: 'tunnel', a: ex[i], b: ex[i + 1], r: i === ex.length - 2 ? 1.25 : 1.9, ry: i >= ex.length - 2 ? 1.7 : 2.2, ...(i === 0 ? { floor: [-13.6, ex[1].y - 1.21] as [number, number] } : {}) });
 
   const route: V3[] = [
-    { x: hx[0].x + 4, y: top + 0.4, z: hx[0].z + 1.5 }, ...hx.filter((_, i) => i % 3 === 0).map(p => ({ x: p.x, y: p.y - 1.1, z: p.z })),
+    { x: sx + Math.cos(nd) * 8.5, y: w.baseHeight(sx + Math.cos(nd) * 8.5, sz + Math.sin(nd) * 8.5) - (1 - smoothstep(6.6, 12, 8.5)) * 1.2, z: sz + Math.sin(nd) * 8.5 }, { x: rimP.x, y: rimY, z: rimP.z }, ...hx.map(p => ({ x: p.x, y: p.y - 1.1, z: p.z })),
     { x: garden.x, y: bottom + 0.3, z: garden.z }, ...g.map(p => ({ x: p.x, y: p.y - 1.2, z: p.z })),
-    { x: 55, y: -13.2, z: -114 }, { x: 63, y: -13.2, z: -116 }, { x: 66, y: -12.6, z: -117 }, { x: 62.5, y: -7.2, z: -120.2 }, { x: 58.6, y: -6.0, z: -119.2 },
-    { x: 62.5, y: -7.2, z: -120.2 }, { x: 66, y: -12.6, z: -117 }, { x: 55, y: -13.2, z: -112 },
+    { x: 55, y: -13.2, z: -114 }, { x: 61, y: -13.4, z: -108.5 }, { x: 63.5, y: -13.4, z: -107.5 }, { x: 68.2, y: -10.3, z: -114.2 }, { x: 62.5, y: -6.2, z: -120.2 }, { x: 58.6, y: -6.0, z: -119.2 },
+    { x: 62.5, y: -6.2, z: -120.2 }, { x: 68.2, y: -10.3, z: -114.2 }, { x: 63.5, y: -13.4, z: -107.5 }, { x: 55, y: -13.2, z: -112 },
     ...ex.map(p => ({ x: p.x, y: p.y - 1.1, z: p.z })),
   ];
   return {
@@ -338,26 +352,19 @@ function cavePlan(w: WorldGen): SitePlan {
       const base = w.baseHeight(x, z);
       if (d < 6.6) return null;
       // the ground sags toward the rim
-      return base - (1 - smoothstep(6.6, 12, d)) * 1.2;
+      let h = base - (1 - smoothstep(6.6, 12, d)) * 1.2;
+      return h;
     },
     surface: (x, z, s) => { const d = Math.hypot(x - sx, z - sz); s.rock += (1 - smoothstep(6, 9, d)) * 3; s.gravel += (1 - smoothstep(7, 12, d)); },
   };
-  const exitPatch: GroundPatch = {
-    minX: CAVE_EXIT.x - 8, maxX: CAVE_EXIT.x + 10, minZ: CAVE_EXIT.z - 10, maxZ: CAVE_EXIT.z + 8, res: 0.5,
-    height: (x, z) => {
-      const base = w.baseHeight(x, z);
-      // clear the cliff face where the slit opens
-      const dz = z - (CAVE_EXIT.z - 0.6), dx = x - (CAVE_EXIT.x + 0.4);
-      if (Math.abs(dz) < 1.0 && dx > -0.6 && dx < 4.2 && base > L + 2.4) return null;
-      return base;
-    },
-    surface: (x, z, s) => { s.rock += 1.5; },
-  };
+  // the cliff slit: thin ground over the last legs is cut to a trench or an open slit
+  const cut = passageCut((x, z) => w.baseHeight(x, z), def.route!.slice(-4));
+  const exitPatch: GroundPatch = { minX: cut.minX, maxX: cut.maxX, minZ: cut.minZ, maxZ: cut.maxZ, res: 0.5, height: cut.height, surface: (x, z, s) => { s.rock += 1.5; } };
   return {
     id: 'reach:under', family: 'riftCave', x: 0, z: -150, y: -10, rot: 0, radius: 120, seed: 14,
     mods: [], patches: [sinkPatch, exitPatch], waters: [
       { kind: 'pool', dynamic: false, minX: 52, maxX: 68, minZ: -122, maxZ: -104, level: (x, z) => (Math.hypot((x - 60) / 6, (z - 111) / 5) < 1 ? -13.2 : null) },
-      { kind: 'pool', dynamic: false, minX: sx - 4, maxX: sx + 4, minZ: sz - 4, maxZ: sz + 4, level: (x, z) => (Math.hypot(x - sx, z - sz) < 3.4 ? -10.6 : null) },
+      { kind: 'pool', dynamic: false, minX: sx - 4, maxX: sx + 4, minZ: sz - 4, maxZ: sz + 4, level: (x, z) => (Math.hypot(x - sx, z - sz) < 3.4 ? -9.8 : null) },
     ],
     clear: [{ x: sx, z: sz, r: 10 }, { x: CAVE_EXIT.x, z: CAVE_EXIT.z, r: 4 }],
     sig: { family: 'riftCave', topology: 'through', access: ['spiral-descent', 'walk', 'climb-ramp', 'squeeze-out'], silhouette: 'sinkhole', relation: 'under the river, beneath the dye-house window', scale: 'large' },
@@ -365,7 +372,7 @@ function cavePlan(w: WorldGen): SitePlan {
     params: {
       cave: def,
       openings: [
-        { x: sx, z: sz, top: w.baseHeight(sx, sz), bottom: -10.6, r0: 3.4, r1: 5.2, s: 0.16 },
+        { x: sx, z: sz, top: w.baseHeight(sx, sz), bottom: -9.8, r0: 3.4, r1: 5.2, s: 0.16 },
         { x: 59.6, z: -110.6, top: L + 0.4, bottom: -13.4, r0: 1.2, r1: 3.6, s: 0.2 },
         { x: DYE.glass.x, z: DYE.glass.z, top: L + 0.1, bottom: -13.4, r0: 0.55, r1: 1.6, s: 0.1 },
         { x: CAVE_EXIT.x + 0.4, z: CAVE_EXIT.z - 0.6, top: L + 3.2, bottom: L - 0.4, r0: 0.9, r1: 1.6, s: 0.12 },

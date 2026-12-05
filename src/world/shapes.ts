@@ -59,7 +59,7 @@ export function bellInnerTop(lx: number, lz: number): number {
 // ------------------------------------------------------------------- caves
 export interface V3 { x: number; y: number; z: number }
 export type CavePrim =
-  | { t: 'tunnel'; a: V3; b: V3; r: number; ry?: number; floor?: [number, number] }
+  | { t: 'tunnel'; a: V3; b: V3; r: number; ry?: number; floor?: [number, number]; /** keep this much rock under the floor even inside other voids (a ramp ledge) */ ledge?: number }
   | { t: 'room'; c: V3; rx: number; ry: number; rz: number; floor: number }
   | { t: 'shaft'; c: V3; r: number; top: number; bottom: number }
   | { t: 'slot'; c: V3; hx: number; hz: number; rot: number; bottom: number; top: number };
@@ -84,34 +84,50 @@ function sdTunnel(px: number, py: number, pz: number, p: Extract<CavePrim, { t: 
   const pax = px - a.x, pay = py - a.y, paz = pz - a.z;
   const h = clamp((pax * bax + pay * bay + paz * baz) / (bax * bax + bay * bay + baz * baz), 0, 1);
   const dx = pax - bax * h, dy = (pay - bay * h) * (r / ry), dz = paz - baz * h;
-  let d = Math.sqrt(dx * dx + dy * dy + dz * dz) - r;
+  const d = Math.sqrt(dx * dx + dy * dy + dz * dz) - r;
   const f0 = p.floor ? p.floor[0] : a.y - ry * 0.55, f1 = p.floor ? p.floor[1] : b.y - ry * 0.55;
-  const fy = f0 + (f1 - f0) * h;
-  d = Math.max(d, fy - py);
-  return d;
+  // past either end the floor keeps its slope (within the rounded cap) instead of going flat,
+  // so where two legs of different pitch meet there is no step at the edge of a flat disc
+  const hr = clamp((pax * bax + pay * bay + paz * baz) / (bax * bax + bay * bay + baz * baz), -0.6, 1.6);
+  const fy = f0 + (f1 - f0) * hr;
+  return Math.max(d + NW, fy - py + NF);
 }
+// rock texture for the current sample: full on walls and ceilings (NW), gentle on floors (NF),
+// so passages stay walkable while their walls stay rough
+let NW = 0, NF = 0;
 
 export function caveSdf(def: CaveDef, n: Noise, x: number, y: number, z: number): number {
   let d = 1e9;
+  const rough = n.fbm3(x * 0.21, y * 0.21, z * 0.21, 3) * def.noiseAmp, fine = n.n3(x * 0.8, y * 0.8, z * 0.8) * def.noiseAmp * 0.18;
+  NW = rough + fine; NF = rough * 0.12 + fine * 0.5;
   for (const p of def.prims) {
     let v: number;
     if (p.t === 'tunnel') v = sdTunnel(x, y, z, p);
     else if (p.t === 'room') {
       const dx = (x - p.c.x) / p.rx, dy = (y - p.c.y) / p.ry, dz = (z - p.c.z) / p.rz;
       v = (Math.sqrt(dx * dx + dy * dy + dz * dz) - 1) * Math.min(p.rx, p.ry, p.rz);
-      v = Math.max(v, p.floor - y);
+      v = Math.max(v + NW, p.floor - y + NF);
     } else if (p.t === 'shaft') {
       v = Math.hypot(x - p.c.x, z - p.c.z) - p.r;
-      v = Math.max(v, p.bottom - y, y - p.top);
+      v = Math.max(Math.max(v, y - p.top) + NW, p.bottom - y + NF);
     } else {
       const c = Math.cos(p.rot), s = Math.sin(p.rot);
       const lx = (x - p.c.x) * c + (z - p.c.z) * s, lz = -(x - p.c.x) * s + (z - p.c.z) * c;
-      v = Math.max(Math.abs(lx) - p.hx, Math.abs(lz) - p.hz, p.bottom - y, y - p.top);
+      v = Math.max(Math.max(Math.abs(lx) - p.hx, Math.abs(lz) - p.hz, y - p.top) + NW, p.bottom - y + NF);
     }
     if (v < d) d = v;
   }
-  // rock texture: stronger on walls/ceilings, gentle on floors
-  d += n.fbm3(x * 0.21, y * 0.21, z * 0.21, 3) * def.noiseAmp + n.n3(x * 0.8, y * 0.8, z * 0.8) * def.noiseAmp * 0.18;
+  // ramp ledges: rock under a tunnel's floor that survives where the tunnel crosses a room or
+  // shaft, so a spiral keeps a walkable shelf around a chamber wall instead of ending in air
+  for (const p of def.prims) {
+    if (p.t !== 'tunnel' || !p.ledge) continue;
+    const bax = p.b.x - p.a.x, baz = p.b.z - p.a.z, L2 = bax * bax + baz * baz;
+    const hr = ((x - p.a.x) * bax + (z - p.a.z) * baz) / L2, h = clamp(hr, 0, 1), he = clamp(hr, -0.6, 1.6);
+    const ry = p.ry ?? p.r;
+    const fy = p.floor ? p.floor[0] + (p.floor[1] - p.floor[0]) * he : p.a.y + (p.b.y - p.a.y) * he - ry * 0.55;
+    const keep = Math.max(Math.hypot(x - p.a.x - bax * h, z - p.a.z - baz * h) - p.r * 0.9, y - fy, fy - p.ledge - y);
+    d = Math.max(d, -keep);
+  }
   return d;
 }
 
@@ -137,4 +153,37 @@ export function primBox(p: CavePrim, m: number): [number, number, number, number
 /** Underground volumes for the safety net: one box per primitive. */
 export function caveVolumes(def: CaveDef, m = 1.5) {
   return def.prims.map(p => { const b = primBox(p, m); return { minX: b[0], minY: b[1], minZ: b[2], maxX: b[3], maxY: b[4], maxZ: b[5] }; });
+}
+
+/**
+ * Ground over the last legs of a cave passage that runs out to daylight. Wherever the hill is
+ * too thin to roof the passage with standing room, the ground over it opens (null) with banks
+ * easing down to the passage floor on either side; thick cover stays whole. `tail` are floor points along the passage, ending outside.
+ */
+export function passageCut(base: (x: number, z: number) => number, tail: V3[]) {
+  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  for (const q of tail) { minX = Math.min(minX, q.x); maxX = Math.max(maxX, q.x); minZ = Math.min(minZ, q.z); maxZ = Math.max(maxZ, q.z); }
+  const near = (px: number, pz: number) => {
+    let bd = Infinity, fy = 0;
+    for (let k = 0; k < tail.length - 1; k++) {
+      const a = tail[k], b = tail[k + 1], sx = b.x - a.x, sz = b.z - a.z;
+      const t = clamp(((px - a.x) * sx + (pz - a.z) * sz) / (sx * sx + sz * sz), 0, 1);
+      const d = Math.hypot(px - a.x - sx * t, pz - a.z - sz * t);
+      if (d < bd) { bd = d; fy = a.y + (b.y - a.y) * t; }
+    }
+    return { d: bd, fy };
+  };
+  return {
+    minX: Math.floor(minX - 4), maxX: Math.ceil(maxX + 4), minZ: Math.floor(minZ - 4), maxZ: Math.ceil(maxZ + 4),
+    height(px: number, pz: number): number | null {
+      const b = base(px, pz);
+      const { d, fy } = near(px, pz);
+      if (d > 3) return b;
+      const cover = b - fy;
+      if (cover >= 4.2) return b;
+      // over the passage itself the ground opens; the cave's own rock floor carries the way out
+      if (d < 1.05) return null;
+      return Math.min(b, fy + (b - fy) * smoothstep(1.05, 3, d));
+    },
+  };
 }

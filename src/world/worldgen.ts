@@ -8,7 +8,9 @@ import { reachRelief, REACH_RIVER_PTS, reachRiverWidth, reachRiverDepth, reachLe
 import { Surface, SitePlan, WaterDef, GroundPatch, inRect } from './types';
 import { planDistrict, DISTRICT, District, routeSurface, routeHeight } from './planner';
 
-export const GENERATOR_VERSION = 3;
+export const GENERATOR_VERSION = 5;
+/** No site's radius exceeds this (checked by tools/sample-sites.ts). */
+export const MAX_SITE_RADIUS = 160;
 export const DEFAULT_SEED = 1717;
 
 export class WorldGen {
@@ -110,8 +112,11 @@ export class WorldGen {
 
   sitesNear(x: number, z: number, r: number): SitePlan[] {
     const out: SitePlan[] = [];
-    const i0 = Math.floor((x - r) / DISTRICT), i1 = Math.floor((x + r) / DISTRICT);
-    const j0 = Math.floor((z - r) / DISTRICT), j1 = Math.floor((z + r) / DISTRICT);
+    // a site belongs to the district holding its centre but can reach across the border,
+    // so scan far enough to catch the widest site whose footprint touches the query
+    const m = r + MAX_SITE_RADIUS;
+    const i0 = Math.floor((x - m) / DISTRICT), i1 = Math.floor((x + m) / DISTRICT);
+    const j0 = Math.floor((z - m) / DISTRICT), j1 = Math.floor((z + m) / DISTRICT);
     for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
       for (const s of this.district(i, j).sites) if (Math.hypot(s.x - x, s.z - z) < r + s.radius) out.push(s);
     }

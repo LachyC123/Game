@@ -8,7 +8,7 @@ import type { WorldGen } from './worldgen';
 import type { Motif } from './planner';
 import type { ProvinceCell } from './provinces';
 import { SitePlan, TerrainMod, Surface, WaterDef, GroundPatch } from './types';
-import { CaveDef, V3, helix, caveVolumes } from './shapes';
+import { CaveDef, CavePrim, V3, helix, caveVolumes, passageCut } from './shapes';
 
 export interface PlanCtx { w: WorldGen; rng: Rng; x: number; z: number; id: string; motif: Motif; province: ProvinceCell; fail: string }
 export interface Recipe { family: string; extraordinary: boolean; radius: number; plan(ctx: PlanCtx): SitePlan | null }
@@ -167,8 +167,13 @@ const cranePool: Recipe = {
 const ferryPost: Recipe = {
   family: 'ferryPost', extraordinary: true, radius: 30,
   plan(ctx) {
-    const { w, x, z, rng } = ctx;
-    const hit = w.river(x, z);
+    const { w, rng } = ctx;
+    // ferries go where a deep river is: look around the proposed spot before giving up
+    let hit = w.river(ctx.x, ctx.z);
+    for (let k = 0; k < 24 && (!hit || hit.d > hit.halfW + 60 || hit.halfW < 6 || hit.depth < 0.9); k++) {
+      const a = rng.range(0, Math.PI * 2), r = rng.range(30, 170);
+      hit = w.river(ctx.x + Math.cos(a) * r, ctx.z + Math.sin(a) * r);
+    }
     if (!hit || hit.d > hit.halfW + 60 || hit.halfW < 6 || hit.depth < 0.9) { ctx.fail = 'no deep river near'; return null; }
     const f = w.rivers.flowDir(hit);
     const nx = -f.z, nz = f.x;
@@ -339,37 +344,56 @@ const drownedLane: Recipe = {
   },
 };
 
+const SPIRAL_R = 6.4;
 function sinkholeCave(ctx: PlanCtx, top: number, exit: V2, exitY: number, depth: number, style: string): CaveDef {
   const { x, z, rng } = ctx;
   const prims: CaveDef['prims'] = [];
   const bottom = top - depth;
   const route: V3[] = [];
   if (style === 'spiral') {
-    prims.push({ t: 'shaft', c: { x, y: 0, z }, r: 2.8, top: top + 6, bottom: bottom - 1 });
+    prims.push({ t: 'shaft', c: { x, y: 0, z }, r: 2.8, top: top + 6, bottom: bottom - 0.2 });
     const turns = depth / 13;
-    const hx = helix({ x, y: 0, z }, 4.6, top - 1.0, bottom + 0.6, turns, rng.range(0, 6), Math.ceil(turns * 18));
-    for (let i = 0; i < hx.length - 1; i++) prims.push({ t: 'tunnel', a: hx[i], b: hx[i + 1], r: 2.0, ry: 2.0 });
-    prims.push({ t: 'tunnel', a: { x: hx[0].x + (hx[0].x - x) * 0.8, y: top + 1.2, z: hx[0].z + (hx[0].z - z) * 0.8 }, b: hx[0], r: 1.9 });
-    route.push({ x: hx[0].x + (hx[0].x - x) * 0.8, y: top + 0.2, z: hx[0].z + (hx[0].z - z) * 0.8 }, ...hx.filter((_, i) => i % 3 === 0).map(p => ({ x: p.x, y: p.y - 1.1, z: p.z })));
+    // the spiral ends facing the way out, so you step off the ramp toward the passage instead
+    // of having to walk round its low last turn
+    void rng.range(0, 6);
+    const endAng = Math.atan2(exit.z - z, exit.x - x), startAng = endAng - turns * Math.PI * 2;
+    // and it starts at the height of the actual (sagging) ground at the rim where you step in
+    const ca = Math.cos(startAng), sa = Math.sin(startAng);
+    const ground = (r: number) => ctx.w.baseHeight(x + ca * r, z + sa * r) - (1 - smoothstep(SPIRAL_R, SPIRAL_R + 6, r)) * 1.4;
+    const outY = ground(SPIRAL_R + 1.4), rimY = ground(SPIRAL_R);
+    const hx = helix({ x, y: 0, z }, 4.6, rimY + 0.7, bottom + 0.6, turns, startAng, Math.ceil(turns * 18));
+    for (let i = 0; i < hx.length - 1; i++) prims.push({ t: 'tunnel', a: hx[i], b: hx[i + 1], r: 2.0, ry: 2.0, ledge: 1.6 });
+    const ent: V3 = { x: x + ca * (SPIRAL_R + 1.4), y: outY + 1.1, z: z + sa * (SPIRAL_R + 1.4) };
+    prims.push({ t: 'tunnel', a: ent, b: hx[0], r: 1.9, floor: [outY - 0.05, hx[0].y - 1.1] });
+    route.push({ x: ent.x, y: outY, z: ent.z }, ...hx.map(p => ({ x: p.x, y: p.y - 1.1, z: p.z })));
   } else {
     // a sloping cleft: a straight descending gallery from a collapsed doline
     const ang = rng.range(0, Math.PI * 2);
     const a: V3 = { x: x + Math.cos(ang) * 6, y: top + 1, z: z + Math.sin(ang) * 6 };
-    prims.push({ t: 'shaft', c: { x, y: 0, z }, r: 4.2, top: top + 6, bottom: bottom - 1 });
+    prims.push({ t: 'shaft', c: { x, y: 0, z }, r: 4.2, top: top + 6, bottom: bottom - 0.2 });
     prims.push({ t: 'tunnel', a, b: { x: x - Math.cos(ang) * 4, y: bottom + 1.5, z: z - Math.sin(ang) * 4 }, r: 2.4, ry: 2.6 });
     route.push({ x: a.x, y: a.y - 0.8, z: a.z }, { x: x - Math.cos(ang) * 4, y: bottom + 0.2, z: z - Math.sin(ang) * 4 });
   }
   const room: V3 = { x: x + (exit.x - x) * 0.15, y: bottom + 3, z: z + (exit.z - z) * 0.15 };
   prims.push({ t: 'room', c: room, rx: rng.range(6, 9), ry: rng.range(4.5, 6.5), rz: rng.range(6, 9), floor: bottom - 0.2 });
-  route.push({ x: room.x, y: bottom + 0.2, z: room.z });
-  // passage to daylight
+  if (style !== 'spiral') route.push({ x: room.x, y: bottom + 0.2, z: room.z });
+  // passage to daylight: a level run from the middle of the room to its wall at the room's
+  // own floor height (so there is no ledge where the room's curved wall meets the passage),
+  // then a climb in five legs
   const steps = 5;
-  let prev: V3 = { x: room.x, y: bottom + 1.6, z: room.z };
+  const roomPrim = prims[prims.length - 1] as Extract<CavePrim, { t: 'room' }>;
+  const edx = exit.x - room.x, edz = exit.z - room.z, eL = Math.hypot(edx, edz);
+  const edge = Math.min(roomPrim.rx, roomPrim.rz) * 0.85;
+  const startY = bottom + 0.9; // axis height whose default floor (axis − 0.55·ry) meets the room floor
+  const door: V3 = { x: room.x + edx / eL * edge, y: startY, z: room.z + edz / eL * edge };
+  prims.push({ t: 'tunnel', a: { x: room.x, y: startY, z: room.z }, b: door, r: 1.9, ry: 2.0, floor: [bottom - 0.2, bottom - 0.2] });
+  route.push({ x: door.x, y: bottom - 0.1, z: door.z });
+  let prev: V3 = door;
   for (let k = 1; k <= steps; k++) {
     const t = k / steps;
     const off = Math.sin(t * Math.PI) * rng.range(-6, 6);
-    const dx = exit.x - room.x, dz = exit.z - room.z, L = Math.hypot(dx, dz);
-    const p: V3 = { x: room.x + dx * t - dz / L * off, y: lerp(bottom + 1.6, exitY + 1.3, smoothstep(0, 1, t)), z: room.z + dz * t + dx / L * off };
+    const dx = exit.x - door.x, dz = exit.z - door.z, L = Math.hypot(dx, dz);
+    const p: V3 = { x: door.x + dx * t - dz / L * off, y: lerp(startY, exitY + 1.3, smoothstep(0, 1, t)), z: door.z + dz * t + dx / L * off };
     prims.push({ t: 'tunnel', a: prev, b: p, r: 1.8, ry: 2.0 });
     route.push({ x: p.x, y: p.y - 1.1, z: p.z });
     prev = p;
@@ -404,23 +428,16 @@ const sinkhole: Recipe = {
     const depth = clamp(top - best.y + rng.range(6, 12), 12, 28);
     const style = rng.chance(0.6) ? 'spiral' : 'cleft';
     const cave = sinkholeCave(ctx, top, best.p, best.y, depth, style);
-    const R = style === 'spiral' ? 6.4 : 7.2;
+    const R = style === 'spiral' ? SPIRAL_R : 7.2;
     const rimPatch: GroundPatch = {
       minX: Math.floor(x - 14), maxX: Math.ceil(x + 14), minZ: Math.floor(z - 14), maxZ: Math.ceil(z + 14), res: 0.5,
       height: (px, pz) => { const d = Math.hypot(px - x, pz - z); if (d < R) return null; return w.baseHeight(px, pz) - (1 - smoothstep(R, R + 6, d)) * 1.4; },
       surface: (px, pz, s) => { const d = Math.hypot(px - x, pz - z); s.rock += (1 - smoothstep(R - 1, R + 2.5, d)) * 3; },
     };
     const ex = best.p, dx = ex.x - x, dz = ex.z - z, L = Math.hypot(dx, dz);
-    const exitPatch: GroundPatch = {
-      minX: Math.floor(ex.x - 9), maxX: Math.ceil(ex.x + 9), minZ: Math.floor(ex.z - 9), maxZ: Math.ceil(ex.z + 9), res: 0.5,
-      height: (px, pz) => {
-        const b = w.baseHeight(px, pz);
-        const lx = ((px - ex.x) * dx + (pz - ex.z) * dz) / L, lz = (-(px - ex.x) * dz + (pz - ex.z) * dx) / L;
-        if (Math.abs(lz) < 1.05 && lx > -5 && lx < 1.5 && b > best!.y + 2.2) return null;
-        return b;
-      },
-      surface: (px, pz, s) => { s.rock += 1.2; },
-    };
+    // the way out: thin ground over the last legs is cut to a trench or an open slit
+    const cut = passageCut((px, pz) => w.baseHeight(px, pz), cave.route.slice(-5));
+    const exitPatch: GroundPatch = { minX: cut.minX, maxX: cut.maxX, minZ: cut.minZ, maxZ: cut.maxZ, res: 0.5, height: cut.height, surface: (px, pz, s) => { s.rock += 1.2; } };
     const p = base(ctx, 'sinkhole', 40, {
       y: top, patches: [rimPatch, exitPatch], clear: [{ x, z, r: R + 3 }, { x: ex.x, z: ex.z, r: 5 }], name: 'A sinkhole',
       underground: caveVolumes(cave).map(v => ({ ...v, maxY: Math.max(v.maxY, top + 30) })),
@@ -561,7 +578,7 @@ export const RECIPES: Record<string, Recipe> = { cairn, shepherdHut, hamlet, cra
 
 /** District-level decision used by both motif choice and planning: is there a quarry here? */
 export function districtHasQuarry(seed: number, i: number, j: number, typeId: string): boolean {
-  const p = { chalkDowns: 0.3, birchMoor: 0.25, basaltSteps: 0.18, saltFlats: 0.1, ochreMarsh: 0.06, reach: 0 }[typeId] ?? 0.1;
+  const p = { chalkDowns: 0.12, birchMoor: 0.1, basaltSteps: 0.08, saltFlats: 0.04, ochreMarsh: 0.03, reach: 0 }[typeId] ?? 0.05;
   return hash01(seed, 4242, i, j) < p;
 }
 

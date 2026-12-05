@@ -78,6 +78,13 @@ export class Player {
 
   hint(msg: string) { if (this.hintCooldown <= 0) { this.ev.hint(msg); this.hintCooldown = 3; } }
 
+  /** Water at this column, unless it is a surface sheet far overhead (walking a cave under a river). */
+  private waterHere(x: number, z: number, time: number) {
+    const w = this.world.waterAt(x, z, time);
+    if (w && this.pos.y < w.level - 2 && this.world.underground(x, this.pos.y + 1, z)) return null;
+    return w;
+  }
+
   update(dt: number, input: Input, zones: Iterable<Zone>, time: number, chunkReady: (x: number, z: number) => boolean) {
     this.hintCooldown -= dt;
     // ---- look
@@ -126,7 +133,7 @@ export class Player {
     this.frozen = false;
 
     // ---- water at the feet
-    const w = this.world.waterAt(this.pos.x, this.pos.z, time);
+    const w = this.waterHere(this.pos.x, this.pos.z, time);
     this.waterDepth = w ? Math.max(0, w.level - this.pos.y) : 0;
     this.waterKind = w?.kind ?? '';
 
@@ -164,6 +171,31 @@ export class Player {
       this.seg.end.set(this.pos.x, this.pos.y + this.height - this.radius, this.pos.z);
       const r = this.col.resolveCapsule(this.seg, this.radius);
       this.pos.set(this.seg.start.x, this.seg.start.y - this.radius, this.seg.start.z);
+      // step up: a wall contact while walking on the ground may only be a low ledge (a rock
+      // lip, a sill, the seam where cave floor meets turf). Retry the move lifted by a step;
+      // keep it if it gets further and lands on walkable ground within the step height.
+      if (r.wall && (this.grounded || grounded) && this.vel.y <= 0.01) {
+        const want = new THREE.Vector3(this.vel.x * sdt, 0, this.vel.z * sdt);
+        const got = Math.hypot(this.pos.x - before.x, this.pos.z - before.z);
+        if (want.length() > 1e-4 && got < want.length() * 0.6) {
+          const STEP = 0.38;
+          this.seg.start.set(before.x, before.y + STEP + this.radius, before.z);
+          this.seg.end.set(before.x, before.y + STEP + this.height - this.radius, before.z);
+          const up = this.col.resolveCapsule(this.seg, this.radius);
+          if (!up.ceiling) {
+            this.seg.start.add(want); this.seg.end.add(want);
+            this.col.resolveCapsule(this.seg, this.radius);
+            const sx = this.seg.start.x, sz = this.seg.start.z, sy = this.seg.start.y - this.radius;
+            const g = this.col.groundBelow(sx, sy + 0.02, sz, STEP + 0.1);
+            if (g && g.ny > 0.62 && Math.hypot(sx - before.x, sz - before.z) > got + want.length() * 0.3) {
+              this.pos.set(sx, sy + 0.02 - g.dist, sz);
+              grounded = true; ground = g.collider;
+            }
+          }
+          this.seg.start.set(this.pos.x, this.pos.y + this.radius, this.pos.z);
+          this.seg.end.set(this.pos.x, this.pos.y + this.height - this.radius, this.pos.z);
+        }
+      }
       if (r.ground) { grounded = true; ground = r.ground.collider; }
       if (r.ceiling && this.vel.y > 0) this.vel.y = 0;
       const moved = this.pos.clone().sub(before);
@@ -180,7 +212,7 @@ export class Player {
     if (ground) this.groundSurf = ground.surf;
 
     // ---- deep water stops the walk; you never get swept away or drown
-    const w2 = this.world.waterAt(this.pos.x, this.pos.z, time);
+    const w2 = this.waterHere(this.pos.x, this.pos.z, time);
     const d2 = w2 ? w2.level - this.pos.y : 0;
     if (d2 > 1.05 && d2 > this.waterDepth + 0.01 && !this.riding) {
       this.pos.x = prev.x; this.pos.z = prev.z; this.vel.x *= -0.2; this.vel.z *= -0.2;
