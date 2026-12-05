@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<meta name="theme-color" content="#1b1d1b" />
+<title>Beyond the Next Ridge</title>
+<style>
+  :root { --ink: #efe6cf; --dim: #b9ae92; --panel: rgba(24, 24, 20, 0.86); --line: rgba(239, 230, 207, 0.25); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #111210; overflow: hidden; color: var(--ink); font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  #view { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); image-rendering: pixelated; image-rendering: crisp-edges; display: block; touch-action: none; }
+  .hud { position: fixed; pointer-events: none; text-shadow: 0 1px 2px #000, 0 0 6px rgba(0,0,0,.6); }
+  #verb { left: 50%; top: calc(50% + 34px); transform: translateX(-50%); font-size: 17px; letter-spacing: .04em; opacity: 0; transition: opacity .15s; white-space: nowrap; }
+  #verb.on { opacity: .95; }
+  #reticle { left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; background: rgba(239,230,207,.55); border-radius: 50%; opacity: 0; transition: opacity .2s; }
+  #reticle.on { opacity: 1; }
+  #hint { left: 50%; bottom: calc(14% + env(safe-area-inset-bottom)); transform: translateX(-50%); font-size: 18px; font-style: italic; max-width: 80vw; text-align: center; opacity: 0; transition: opacity .6s; }
+  #hint.on { opacity: .95; }
+  #line { left: 50%; bottom: calc(22% + env(safe-area-inset-bottom)); transform: translateX(-50%); font-size: 19px; font-style: italic; max-width: 74vw; text-align: center; opacity: 0; transition: opacity 1.2s; color: #f4ead2; }
+  #line.on { opacity: 1; }
+  #clock { right: calc(14px + env(safe-area-inset-right)); top: calc(10px + env(safe-area-inset-top)); font-size: 13px; opacity: .6; }
+  #dev { left: 8px; top: 8px; font: 11px/1.35 ui-monospace, Menlo, monospace; white-space: pre; opacity: .85; display: none; }
+  .panel { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: radial-gradient(ellipse at center, rgba(10,10,8,.55), rgba(10,10,8,.88)); z-index: 10; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  .panel.on { display: flex; }
+  .card { background: var(--panel); border: 1px solid var(--line); padding: 26px 30px; max-width: min(560px, 92vw); max-height: 88vh; overflow: auto; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+  h1 { font-weight: normal; font-size: 30px; margin: 0 0 4px; letter-spacing: .02em; }
+  h2 { font-weight: normal; font-size: 20px; margin: 0 0 12px; }
+  .sub { color: var(--dim); font-style: italic; margin: 0 0 20px; }
+  button { font: inherit; color: var(--ink); background: rgba(255,255,255,.04); border: 1px solid var(--line); padding: 10px 18px; margin: 4px 8px 4px 0; cursor: pointer; min-height: 44px; }
+  button:hover, button:focus-visible { background: rgba(255,255,255,.12); outline: none; border-color: rgba(239,230,207,.6); }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 9px 0; font-size: 15px; }
+  .row input[type=range] { width: 52%; }
+  .small { font-size: 13px; color: var(--dim); line-height: 1.5; }
+  #touch { position: fixed; inset: 0; pointer-events: none; display: none; z-index: 5; }
+  #touch.on { display: block; }
+  .tbtn { position: absolute; pointer-events: auto; border-radius: 50%; border: 1px solid rgba(239,230,207,.35); background: rgba(20,20,16,.35); color: var(--ink); display: flex; align-items: center; justify-content: center; font-size: 13px; text-align: center; touch-action: none; }
+  #tUse { width: 92px; height: 92px; right: calc(26px + env(safe-area-inset-right)); bottom: calc(40px + env(safe-area-inset-bottom)); font-size: 15px; opacity: .35; transition: opacity .2s; }
+  #tUse.live { opacity: 1; background: rgba(60,50,30,.55); }
+  #tLantern { width: 58px; height: 58px; right: calc(132px + env(safe-area-inset-right)); bottom: calc(28px + env(safe-area-inset-bottom)); }
+  #tDraw { width: 58px; height: 58px; right: calc(30px + env(safe-area-inset-right)); bottom: calc(146px + env(safe-area-inset-bottom)); }
+  #tMenu { width: 46px; height: 46px; right: calc(14px + env(safe-area-inset-right)); top: calc(14px + env(safe-area-inset-top)); }
+  #tBook { width: 46px; height: 46px; right: calc(70px + env(safe-area-inset-right)); top: calc(14px + env(safe-area-inset-top)); }
+  #stick { position: fixed; width: 110px; height: 110px; margin: -55px 0 0 -55px; border-radius: 50%; border: 1px solid rgba(239,230,207,.3); display: none; pointer-events: none; z-index: 6; }
+  #stick div { position: absolute; left: 35px; top: 35px; width: 40px; height: 40px; border-radius: 50%; background: rgba(239,230,207,.25); }
+  #journal .entries { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 10px; }
+  .entry { border: 1px solid var(--line); padding: 6px; font-size: 13px; }
+  .entry img { width: 100%; image-rendering: pixelated; display: block; margin-bottom: 4px; filter: sepia(.55) contrast(1.05); }
+  .entry input { width: 100%; font: inherit; background: transparent; color: var(--ink); border: 0; border-bottom: 1px dotted var(--line); }
+  #mapc { width: min(520px, 84vw); height: min(520px, 60vh); background: #d9ceb0; image-rendering: pixelated; display: block; }
+  #fade { position: fixed; inset: 0; background: #000; pointer-events: none; opacity: 1; transition: opacity 2.5s; z-index: 4; }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="fade"></div>
+<div id="reticle" class="hud"></div>
+<div id="verb" class="hud"></div>
+<div id="hint" class="hud"></div>
+<div id="line" class="hud"></div>
+<div id="clock" class="hud"></div>
+<div id="dev" class="hud"></div>
+<div id="stick"><div></div></div>
+<div id="touch">
+  <div class="tbtn" id="tUse">use</div>
+  <div class="tbtn" id="tLantern">lamp</div>
+  <div class="tbtn" id="tDraw">drawing</div>
+  <div class="tbtn" id="tMenu">≡</div>
+  <div class="tbtn" id="tBook">book</div>
+</div>
+
+<div class="panel on" id="start"><div class="card">
+  <h1>Beyond the Next Ridge</h1>
+  <p class="sub">You are a father, and you are still looking.</p>
+  <div id="startBtns"><button id="bBegin">Begin</button></div>
+  <p class="small" id="startHelp">Mouse to look, WASD to walk, Shift for a brisk pace, E to use, L for the lantern, Q for the drawing, J for the journal, M for the map, Esc for settings. On a touch screen: left thumb walks, right hand looks.</p>
+  <p class="small" id="loadNote"></p>
+</div></div>
+
+<div class="panel" id="menu"><div class="card">
+  <h2>Resting</h2>
+  <div class="row"><span>Look sensitivity</span><input type="range" id="sSens" min="0.2" max="3" step="0.05"></div>
+  <div class="row"><span>Invert vertical look</span><input type="checkbox" id="sInv"></div>
+  <div class="row"><span>Field of view</span><input type="range" id="sFov" min="55" max="100" step="1"></div>
+  <div class="row"><span>Volume</span><input type="range" id="sVol" min="0" max="1" step="0.01"></div>
+  <div class="row"><span>Reduced motion</span><input type="checkbox" id="sRm"></div>
+  <div class="row"><span>Head bob</span><input type="checkbox" id="sBob"></div>
+  <div class="row"><span>Brisk walk is a toggle</span><input type="checkbox" id="sBt"></div>
+  <div class="row"><span>Show what I can use</span><input type="checkbox" id="sPrompts"></div>
+  <div class="row"><span>Show the hour</span><input type="checkbox" id="sClock"></div>
+  <div class="row"><span>Graphics</span><select id="sQ"><option value="low">light (phones)</option><option value="medium">balanced</option><option value="high">full</option></select></div>
+  <div style="margin-top:16px">
+    <button id="bResume">Walk on</button><button id="bRecover">Find safe footing</button><button id="bJournal">Journal</button><button id="bMap">Map</button>
+  </div>
+  <div style="margin-top:8px"><button id="bNew">Start a new walk…</button></div>
+  <p class="small" id="saveNote"></p>
+</div></div>
+
+<div class="panel" id="journal"><div class="card" style="max-width:min(760px,94vw)">
+  <h2>Journal</h2>
+  <p class="small">Places you have stood in. Name them as you like. Press K (or Sketch) to sketch what is in front of you.</p>
+  <button id="bSketch">Sketch this view</button><button id="bJClose">Close</button>
+  <div class="entries" id="entries"></div>
+</div></div>
+
+<div class="panel" id="map"><div class="card" style="max-width:min(600px,94vw)">
+  <h2>Where I have walked</h2>
+  <canvas id="mapc" width="260" height="260"></canvas>
+  <p class="small">Only ground you have crossed is drawn. Tap the map to leave a mark.</p>
+  <button id="bMapClose">Close</button><button id="bMapZoom">Wider</button>
+</div></div>
+
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

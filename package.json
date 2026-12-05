@@ -1,0 +1,26 @@
+{
+  "name": "beyond-the-next-ridge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A first-person fantasy exploration game for the browser.",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "typecheck": "tsc --noEmit",
+    "sample": "tsx tools/sample-sites.ts",
+    "test:structure": "tsx tools/structure-test.ts",
+    "playtest": "node tools/playtest.mjs"
+  },
+  "dependencies": {
+    "three": "^0.187.0",
+    "three-mesh-bvh": "^0.10.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  }
+}
