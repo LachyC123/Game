@@ -35,6 +35,12 @@ export function bellHill(w: WorldGen, lx: number, lz: number): number {
     const heap = 8.15 * (1 - smoothstep(0.0, 8.5, d)) + (s < 0 ? 0 : 0);
     h = Math.max(h, heap - (s > 0 ? 0.25 : 0));
   }
+  // the goats' path: their trodden way runs between the heaps, level with the squeeze
+  {
+    const path = smoothstep(-1.2, 0.6, lx) * (1 - smoothstep(3.6, 6.2, Math.abs(lz - 0.6))) * (1 - smoothstep(9, 15, lx));
+    const lvl = Math.max(0, (lx - 1.5) * 0.12);
+    h = Math.min(h, h * (1 - path) + lvl * path);
+  }
   // north bench along the buried flank up to the loft door ledge
   {
     const inX = smoothstep(-17.6, -16.8, lx) * (1 - smoothstep(-1.5, 2.5, lx));
@@ -55,7 +61,7 @@ function bellPatchHeight(w: WorldGen, x: number, z: number): number | null {
   const lx = x - BELL.x, lz = z - BELL.z;
   const hill = bellHill(w, lx, lz);
   // mouth ring zone
-  if (lx > -0.95 && lx < 0.75) {
+  if (lx > -0.95 && lx <= 0.8) { // (to where bellOuterTop stops; past it is open ground)
     const az = Math.abs(lz);
     if (az < BELL_LIP_R - BELL_LIP_MINOR + 0.15) return null;
     if (az < BELL_LIP_R + BELL_LIP_MINOR) {

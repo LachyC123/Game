@@ -137,7 +137,7 @@ export function buildBell(plan: SitePlan, ctx: SiteCtx): SiteInstance {
   }
 
   // ------------------------------------------------------------ mouth: rubble with a squeeze
-  const NOTCH = { z0: 0.95, z1: 1.95, top: 2.05, x0: -1.5, x1: 0.7 };
+  const NOTCH = { z0: 0.95, z1: 1.95, top: 2.45, x0: -1.5, x1: 0.7 };
   const PLUG_TOP = 3.1;
   {
     // invisible blocking disc across the whole mouth, except the squeeze

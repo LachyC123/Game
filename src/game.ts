@@ -341,9 +341,11 @@ export class Game {
   // ------------------------------------------------------------------ loop
   frame(tms: number) {
     requestAnimationFrame((t) => this.frame(t));
-    const dt = Math.min(0.05, Math.max(0.0001, (tms - this.last) / 1000 || 0.016));
+    const real = Math.max(0.0001, (tms - this.last) / 1000 || 0.016);
+    const dt = Math.min(0.05, real); // the simulation never steps more than 50 ms at once
     this.last = tms;
-    this.fps.frames++; this.fps.acc += dt; this.fps.worst = Math.max(this.fps.worst, dt);
+    // frame rate from wall-clock time, not the capped step (a slow machine must read as slow)
+    this.fps.frames++; this.fps.acc += Math.min(real, 1); this.fps.worst = Math.max(this.fps.worst, real);
     if (this.fps.acc >= 1) { this.fps.value = this.fps.frames / this.fps.acc; this.fps.frames = 0; this.fps.acc = 0; }
     this.tick(dt);
   }
@@ -485,5 +487,7 @@ export class Game {
     });
   }
 
+  /** Is there something solid overhead within d metres? (used by the playtest) */
+  roofOver(d = 8) { const p = this.player.pos; return !!(this.player as any).col.raycast(new THREE.Ray(new THREE.Vector3(p.x, p.y + 1.8, p.z), new THREE.Vector3(0, 1, 0)), d); }
   renderInfo() { const i = this.pipe.renderer.info.render; return { calls: i.calls, tris: i.triangles }; }
 }

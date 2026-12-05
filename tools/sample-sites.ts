@@ -85,6 +85,12 @@ console.log(`\nFamilies (rules that produced places):`);
 for (const [k, v] of [...famCount].sort((a, c) => c[1] - a[1])) console.log(`  ${k.padEnd(14)} ${String(v).padStart(5)}  ${pct(v, sites)}`);
 console.log(`\nDistinct signatures (topology + verbs + relation): ${sigs.size}`);
 console.log(`Distinct coarse layouts: ${layouts.size} of ${sites} places; ${dupLayouts} places (${pct(dupLayouts, sites)}) repeat an earlier layout exactly at this coarseness`);
+{
+  const per = new Map<string, number>();
+  for (const k of layouts.keys()) { const f = k.split('|')[0]; per.set(f, (per.get(f) ?? 0) + 1); }
+  console.log(`Distinct layouts per family (layouts / places):`);
+  for (const [k, v] of [...famCount].sort((a, c) => c[1] - a[1])) console.log(`  ${k.padEnd(14)} ${String(per.get(k) ?? 0).padStart(5)} / ${v}`);
+}
 const top = [...layouts].sort((a, c) => c[1] - a[1]).slice(0, 8);
 console.log(`Most repeated layouts:`); for (const [k, v] of top) console.log(`  ${v}×  ${k}`);
 console.log(`\nFallbacks used (a planned family that did not fit became a cairn): ${[...fallbacks.values()].reduce((a, v) => a + v, 0)}`);
