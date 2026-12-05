@@ -35,6 +35,7 @@ const DEFS: Record<string, MatDef> = {
   turf: { tex: () => P.texThatch(22, 'turf'), tile: 2 },
   shingle: { tex: () => P.texSlate(23, 'shingle'), tile: 2 },
   fur: { tex: () => P.texFur(14), tile: 2 },
+  wool: { tex: () => P.texSimple(36, 'mud', 16, 0.3, 0.7, 3), tile: 0.5 },
   furPale: { tex: () => P.texFur(17, 'bone'), tile: 2 },
   furDark: { tex: () => P.texFur(24, 'mud'), tile: 2 },
   moss: { tex: () => P.texFur(34, 'moss'), tile: 2 },
@@ -85,7 +86,7 @@ export function texture(name: string): THREE.Texture {
 export const lanternUniform = { value: new THREE.Vector4(0, -1000, 0, 0) };
 export const caveDarkUniform = { value: 0 };
 
-function patchLantern(m: THREE.Material) {
+export function patchLantern(m: THREE.Material) {
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uLantern = lanternUniform;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWP = (modelMatrix * vec4(transformed,1.0)).xyz;');

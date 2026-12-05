@@ -74,6 +74,8 @@ export class AudioEngine {
     }
   }
 
+  resumeCtx() { if (this.ctx && this.ctx.state !== 'running') void this.ctx.resume(); }
+
   setVolume(v: number) { this.volume = v; if (this.ctx) this.master.gain.setTargetAtTime(v, this.ctx.currentTime, 0.1); }
 
   listener(pos: THREE.Vector3, dir: THREE.Vector3) {
