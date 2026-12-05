@@ -91,8 +91,24 @@ All input goes through the real paths: keyboard events to walk and use, mouse dr
 CDP touch events on the phone. Where a journey has to *start* somewhere (the bell, the
 crossing, a cottage, the cave) the test places the walker with the developer teleport. That
 is test staging, not a player ability. On long walks the test re-aims the view every few
-hundred milliseconds, standing in for a hand on the mouse. The latest results are in the
-report file. The summary is at the end of this README.
+hundred milliseconds, standing in for a hand on the mouse. Waits are counted in game time,
+because software rendering runs the game far slower than real time.
+
+**Latest full run: 31/31 checks passed.**
+1. **First launch.** The drawing is raised, then the line about the fold, then he puts it
+   away. W walks 7.7 m. A mouse drag turns the view. Q brings the drawing out. Esc opens
+   settings, and head bob is off. After a save and reload, the card offers "Walk on" and
+   "Begin a new walk", and he wakes where he stood.
+2. **The bell.** Walked in through the squeeze with W, from x −58.5 to x −65.8; the roof is
+   overhead.
+3. **The cottage.** The house is planned as lived in, and its walls hold when walking about.
+4. **The crossing.** Walked up the ramp onto the platform, then carried 6.1 m across the
+   river while standing still.
+5. **The cave.** Walked down the spiral with W: 30 waypoints, 21 m of descent.
+6. **The phone (Pixel 7 emulation).** All five touch buttons are inside the screen. The left
+   thumb walks 13.9 m, a right-side drag looks around, and the drawing and menu buttons work.
+
+None of the journeys logged a page error.
 
 ### Structural walk test (`npm run test:structure`)
 
@@ -180,7 +196,15 @@ ochre-plastered lane with a well and two-storey houses on the salt flats.
 Only measured with **software rendering** (Chromium + SwiftShader in a container without a
 GPU). These numbers are a floor for regressions; they say nothing about a laptop or phone GPU.
 The frame rate is wall-clock time; the simulation itself never steps more than 50 ms per
-frame. Latest numbers are in `docs/playtest-report.json` → `perf`, and are summarised below.
+frame.
+
+| run | quality | frame rate (median) | draw calls | triangles |
+|---|---|---|---|---|
+| desktop, 1280×720 at device scale 2 (2560×1440) | full | **2.8 fps** | 55 | 369k |
+| Pixel 7 emulation (1082×2202 physical) | light | **28 fps** | — | — |
+
+The desktop figure is CPU rasterisation of 3.7 million pixels with shadows. It is not a
+prediction for a GPU. The phone run uses the "light" setting it picks by default.
 
 Built-in measures: a low-resolution main buffer (render scale), three quality levels (draw
 distance, sprite density, shadow detail), chunked terrain with LOD, BVH collision, and site
@@ -204,6 +228,15 @@ The brief asked for this list in plain terms:
   untested.
 - **Most generated families walked by hand.** Each has been built and rendered. Only the
   caves have the automated walk-through, and only the hamlet cottage has a journey test.
+
+## Known weaknesses (seen in the screenshots)
+
+- Cottage interiors are dark. The hearth is a flat ember patch with no warm light thrown
+  on the room.
+- Sinkhole rims read as a dark rocky dish around a central well, and a few slivers show at
+  rim edges.
+- The dye-house recess is dark.
+- At the lowest quality on a phone, the pixel scale gets very coarse.
 
 ## Developer notes
 

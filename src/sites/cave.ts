@@ -12,8 +12,10 @@ export function lightShaft(x: number, yTop: number, z: number, yBot: number, r0:
   const g = new THREE.CylinderGeometry(r0, r1, yTop - yBot, 12, 1, true);
   const m = new THREE.ShaderMaterial({
     uniforms: { uS: { value: strength } },
-    vertexShader: 'varying float vY; varying vec3 vN; varying vec3 vV; void main(){ vY = uv.y; vec4 wp = modelMatrix*vec4(position,1.0); vN = normalize(mat3(modelMatrix)*normal); vV = normalize(cameraPosition - wp.xyz); gl_Position = projectionMatrix*viewMatrix*wp; }',
-    fragmentShader: 'uniform float uS; varying float vY; varying vec3 vN; varying vec3 vV; void main(){ float edge = pow(abs(dot(vN, vV)), 1.5); float a = uS * edge * smoothstep(0.0, 0.6, vY) ; gl_FragColor = vec4(vec3(1.0,0.95,0.82)*a, 1.0); }',
+    // thin haze: faint where the shaft wall is seen edge-on, fades out close to the eye (standing in
+    // it should not grey the view) and toward its foot; both walls add, so each carries half
+    vertexShader: 'varying float vY; varying vec3 vN; varying vec3 vV; varying float vD; void main(){ vY = uv.y; vec4 wp = modelMatrix*vec4(position,1.0); vN = normalize(mat3(modelMatrix)*normal); vec3 d = cameraPosition - wp.xyz; vD = length(d); vV = d / vD; gl_Position = projectionMatrix*viewMatrix*wp; }',
+    fragmentShader: 'uniform float uS; varying float vY; varying vec3 vN; varying vec3 vV; varying float vD; void main(){ float edge = pow(abs(dot(vN, vV)), 2.5); float a = 0.5 * uS * edge * smoothstep(0.0, 0.7, vY) * smoothstep(1.5, 9.0, vD); gl_FragColor = vec4(vec3(1.0,0.95,0.82)*a, 1.0); }',
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
   });
   const mesh = new THREE.Mesh(g, m);

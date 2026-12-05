@@ -1,0 +1,278 @@
+{
+  "when": "2026-12-05T12:34:02.657Z",
+  "renderer": "Chromium + SwiftShader (software)",
+  "journeys": [
+    {
+      "name": "First launch: opening, walking, looking, drawing, settings, save and reload",
+      "checks": [
+        {
+          "name": "start card shown with Begin",
+          "ok": true
+        },
+        {
+          "name": "the drawing is raised in the opening",
+          "ok": true,
+          "detail": {
+            "drawing": 1
+          }
+        },
+        {
+          "name": "the father speaks one line about the fold",
+          "ok": true,
+          "detail": "I've carried her drawing so long the fold runs through my face."
+        },
+        {
+          "name": "he puts the drawing away",
+          "ok": true,
+          "detail": {
+            "drawing": 0
+          }
+        },
+        {
+          "name": "W walks forward",
+          "ok": true,
+          "detail": {
+            "metres": 7.65
+          }
+        },
+        {
+          "name": "mouse drag turns the view",
+          "ok": true,
+          "detail": {
+            "yawChange": 3.256
+          }
+        },
+        {
+          "name": "Q takes the drawing out again",
+          "ok": true
+        },
+        {
+          "name": "Esc opens settings",
+          "ok": true
+        },
+        {
+          "name": "head bob is off by default",
+          "ok": true
+        },
+        {
+          "name": "after reload the start card offers \"Walk on\"",
+          "ok": true
+        },
+        {
+          "name": "and also \"Begin a new walk\" (never silently deleted)",
+          "ok": true
+        },
+        {
+          "name": "the walker wakes where he stood",
+          "ok": true,
+          "detail": {
+            "before": [
+              4.4,
+              1.7,
+              3.7
+            ],
+            "after": [
+              4.4,
+              1.7,
+              3.7
+            ]
+          }
+        },
+        {
+          "name": "no page errors",
+          "ok": true,
+          "detail": []
+        }
+      ]
+    },
+    {
+      "name": "Walking in under the buried bell",
+      "checks": [
+        {
+          "name": "walked in through the mouth with W",
+          "ok": true,
+          "detail": {
+            "from": [
+              -58.5,
+              5.1,
+              -183.6
+            ],
+            "to": [
+              -65.8,
+              4.9,
+              -183.6
+            ]
+          }
+        },
+        {
+          "name": "standing under the bell (roof overhead)",
+          "ok": true
+        },
+        {
+          "name": "no page errors",
+          "ok": true,
+          "detail": []
+        }
+      ]
+    },
+    {
+      "name": "Inside a lived-in cottage (generated hamlet)",
+      "checks": [
+        {
+          "name": "this house is planned as lived in",
+          "ok": true
+        },
+        {
+          "name": "walls hold: walking about stays inside the room",
+          "ok": true
+        },
+        {
+          "name": "no page errors",
+          "ok": true,
+          "detail": []
+        }
+      ]
+    },
+    {
+      "name": "Boarding and riding the lantern crossing",
+      "checks": [
+        {
+          "name": "walked up the ramp onto the moving platform with W",
+          "ok": true,
+          "detail": {
+            "standingOn": "reach:crossing:platform"
+          }
+        },
+        {
+          "name": "carried across the river while standing still",
+          "ok": true,
+          "detail": {
+            "metres": 6.1,
+            "standingOn": "reach:crossing:platform",
+            "gameTime": 983
+          }
+        },
+        {
+          "name": "no page errors",
+          "ok": true,
+          "detail": []
+        }
+      ]
+    },
+    {
+      "name": "Down the sinkhole spiral; the rift from below",
+      "checks": [
+        {
+          "name": "walked down the spiral ledge with W",
+          "ok": true,
+          "detail": {
+            "waypoints": 30,
+            "descended": 21.1
+          }
+        },
+        {
+          "name": "no page errors",
+          "ok": true,
+          "detail": []
+        }
+      ]
+    },
+    {
+      "name": "Phone (Pixel 7 emulation): touch walk, touch look, buttons, safe areas",
+      "checks": [
+        {
+          "name": "touch buttons are shown",
+          "ok": true
+        },
+        {
+          "name": "every touch button sits inside the screen",
+          "ok": true,
+          "detail": [
+            [
+              "tUse",
+              294,
+              707,
+              386,
+              799
+            ],
+            [
+              "tLantern",
+              222,
+              753,
+              280,
+              811
+            ],
+            [
+              "tDraw",
+              324,
+              635,
+              382,
+              693
+            ],
+            [
+              "tMenu",
+              352,
+              14,
+              398,
+              60
+            ],
+            [
+              "tBook",
+              296,
+              14,
+              342,
+              60
+            ]
+          ]
+        },
+        {
+          "name": "left thumb walks",
+          "ok": true,
+          "detail": {
+            "metres": 13.85
+          }
+        },
+        {
+          "name": "right side drag looks around",
+          "ok": true,
+          "detail": {
+            "yawChange": -0.338
+          }
+        },
+        {
+          "name": "the drawing button raises the drawing",
+          "ok": true
+        },
+        {
+          "name": "the menu button opens settings",
+          "ok": true
+        },
+        {
+          "name": "no page errors",
+          "ok": true,
+          "detail": []
+        }
+      ]
+    }
+  ],
+  "perf": {
+    "desktop1280": {
+      "medianFps": 2.8,
+      "minFps": 1,
+      "drawCalls": 55,
+      "triangles": 368856,
+      "quality": "high"
+    },
+    "phoneEmulation": {
+      "medianFps": 28,
+      "quality": "low",
+      "viewport": {
+        "width": 412,
+        "height": 839
+      }
+    }
+  },
+  "notes": [
+    "Frame rates are from software rendering inside a container and are not the laptop/phone targets; those remain unmeasured."
+  ]
+}
