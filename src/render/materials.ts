@@ -35,6 +35,7 @@ const DEFS: Record<string, MatDef> = {
   turf: { tex: () => P.texThatch(22, 'turf'), tile: 2 },
   shingle: { tex: () => P.texSlate(23, 'shingle'), tile: 2 },
   fur: { tex: () => P.texFur(14), tile: 2 },
+  furPale: { tex: () => P.texFur(17, 'bone'), tile: 2 },
   furDark: { tex: () => P.texFur(24, 'mud'), tile: 2 },
   moss: { tex: () => P.texFur(34, 'moss'), tile: 2 },
   rope: { tex: () => P.texRope(15), tile: 0.5 },

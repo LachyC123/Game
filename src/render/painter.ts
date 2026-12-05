@@ -445,13 +445,28 @@ export function texSlate(seed = 13, ramp = 'slate', size = 64): Tex {
 }
 
 export function texFur(seed = 14, ramp = 'fur', size = 64): Tex {
+  // matted locks: long vertical strands in clumps, dark partings between them,
+  // lighter tips where the coat catches the sky
   const p = new Painter(size, size, [ramp]);
   const n = p.len(0);
   const r = new Rng(seed);
-  p.noise(0, seed, 3, 0.25, 0.7, 1, 0.4);
-  for (let k = 0; k < 700; k++) {
-    const x = r.int(0, size - 1), y = r.int(0, size - 1), L = r.int(2, 6), t = r.int(1, n - 1);
-    for (let i = 0; i < L; i++) p.c.set(x + (i % 3 === 2 ? 1 : 0), y + i, 0, clamp(t - (i === L - 1 ? 2 : 0), 0, n - 1));
+  p.noise(0, seed, 2, 0.3, 0.6, 1, 0.3);
+  const cols = 9;
+  for (let c = 0; c < cols; c++) {
+    const cx = (c + r.range(-0.2, 0.2)) * size / cols;
+    const tone = r.int(2, n - 2);
+    for (let k = 0; k < 40; k++) {
+      const x0 = Math.round(cx + r.range(-3, 3)), y0 = r.int(0, size - 1), L = r.int(4, 12);
+      for (let i = 0; i < L; i++) {
+        const x = ((x0 + Math.round(i * 0.15)) % size + size) % size;
+        const y = (y0 + i) % size;
+        const t = i === L - 1 ? tone + 1 : i < 2 ? tone - 1 : tone;
+        p.c.set(x, y, 0, clamp(t + (r.next() < 0.15 ? 1 : 0), 0, n - 1));
+      }
+    }
+    // parting
+    const px = Math.round(cx + size / cols / 2);
+    for (let y = 0; y < size; y++) if (r.next() < 0.7) p.c.set(((px + (y >> 4)) % size + size) % size, y, 0, 0);
   }
   p.cleanup(1);
   return { w: size, h: size, data: p.toRGBA() };
