@@ -17,6 +17,8 @@ export interface SaveData {
   settingsNote?: string;
   savedAt: number;
   playSecs: number;
+  /** people walking with you, in order (older saves have none) */
+  companions?: import('../people/companions').CompanionSave[];
 }
 
 const DB = 'beyond-the-next-ridge';

@@ -68,6 +68,29 @@ begin beyond it.
   through the slot to daylight ("I was underneath that window all along"), and walk out on a
   gently rising passage that comes up under dry ground.
 
+**Other searchers.** Scattered through the world are other people looking for someone they
+lost: a son, a daughter, the twins, the youngest. Each went somewhere and didn't come back.
+Some sit by a small fire or a cairn they keep, some stand looking at the hills, some wave you down. Walk up and press **E** (*speak*) and they tell you who they lost
+and come with you. Nobody's search is solved by joining you, and none of them has seen your
+daughter.
+
+- **They follow your footing.** Followers walk the exact line you walked, a few metres apart,
+  so they go where you went: through the bell's squeeze, up the crossing ramp, down the
+  cave spiral. On open ground they spread into a loose column instead of a single file.
+- **They rest when you rest.** Stand still for a few seconds in the open and they gather
+  round you; most sit down.
+- **The crossing.** When you ride the keeper's platform they wade the river beside the herd
+  rather than all piling on.
+- **They talk now and then.** Every few minutes one says something about their own search.
+  No line refers to your child.
+- **You name them.** The journal lists everyone walking with you, with their description
+  ("the old man in the indigo hood with the walking staff") and a field for the name you
+  give them. They are saved with your walk.
+- **How many.** There is no cap. The Reach has five searchers placed by hand (by the
+  river bank, near the dye-house, two near the bell, above the sinkhole). In generated land
+  about two districts in three have one or two, placed near a site but outside its clear
+  zone, on flat dry ground, at least 30 m apart.
+
 **Generated provinces:** ochre marsh, birch moor, basalt steps, salt flats and chalk downs.
 Each has its own terrain shape, palette, stone, wetness and family weights. Rivers run across
 chunk and district edges.
@@ -84,6 +107,8 @@ chunk and district edges.
 | `04-on-the-moving-crossing.jpg` | standing on the keeper's platform mid-river |
 | `05-rift-looking-back-to-daylight.jpg` | in the rift cave, looking up the slot to the sky |
 | `06-phone-touch.jpg` | Pixel 7 emulation with touch controls |
+| `07-walking-together.jpg` | fifteen people following along the river path, looking back |
+| `08-resting-together.jpg` | the same group sitting down round you after you stop |
 
 ### Journeys (`npm run playtest` → `docs/playtest-report.json`)
 
@@ -137,6 +162,16 @@ These are different things and must not be added together.
 - 26 compatibility checks (river distance, slope, needs a hillside, needs a deep river,
   needs lower ground for a daylight exit, …). A failed combination is recorded and retried at
   another spot. If it still fails, a deterministic fallback (a cairn) is used.
+
+**Other searchers** (same sample):
+- 2,074 generated searchers in 3,000 districts (0.69 per district), plus 5 hand-placed in
+  the Reach;
+- their look is drawn from 5 small palettes (coat, trim, legs, skin, hair), 4 head
+  coverings, 3 props and build: 2,002 distinct looks among the 2,074;
+- their opening line is assembled from 45 hand-written fragments (which child, where they
+  went, when, what the parent did after, why they'll walk with you): 1,997 distinct lines. These are
+  combinations of a small set of phrases; many will feel alike long before they repeat;
+- 16 hand-written musings, shared by everyone.
 
 **Sampled places** (`npm run sample`, 3000 districts of 400 m, seed 1717, generator v5):
 
@@ -206,6 +241,10 @@ frame.
 The desktop figure is CPU rasterisation of 3.7 million pixels with shadows. It is not a
 prediction for a GPU. The phone run uses the "light" setting it picks by default.
 
+Other searchers and followers are drawn as one instanced mesh per body part, so the count
+of people doesn't add draw calls: 20 followers measured +35 draw calls (the parts plus their
+shadow pass) over the same view without them.
+
 Built-in measures: a low-resolution main buffer (render scale), three quality levels (draw
 distance, sprite density, shadow detail), chunked terrain with LOD, BVH collision, and site
 loading by radius.
@@ -226,6 +265,14 @@ The brief asked for this list in plain terms:
   drags, not locked-pointer motion.
 - **Long sessions.** Memory over hours of walking, and IndexedDB quota behaviour, are
   untested.
+- **Followers in every place.** Followers were tested through the bell squeeze, the crossing
+  (wading) and on open ground with 15 people, including save/reload. Ladders and rungs,
+  the cave spiral, tight cottage doorways and the generated families have not been walked
+  with a group. A follower that falls more than 14 m behind is placed back near you rather
+  than pathfinding, which can look abrupt.
+- **Many followers on real hardware.** Every follower costs nothing extra in draw calls
+  (all people share about 15 instanced meshes, +35 calls measured with 20 followers
+  including shadows), but CPU cost of 50+ followers was not measured.
 - **Most generated families walked by hand.** Each has been built and rendered. Only the
   caves have the automated walk-through, and only the hamlet cottage has a journey test.
 
@@ -241,6 +288,9 @@ The brief asked for this list in plain terms:
 ## Developer notes
 
 - `?dev` shows a position, fps and draw-call overlay.
+- `window.__game.companions.devRecruit(n, window.__game.player)` adds n generated
+  followers on the spot. It is for tests and screenshots only (journeys 2, 4 and 7 use it to
+  stage a group); in play, people join only by being spoken to.
 - `window.__game.tp(x, z, yaw)` from the browser console moves the walker. It is a
   developer tool for tests and debugging; the game has no teleport.
 - `GENERATOR_VERSION` (src/world/worldgen.ts) is stored in saves. A save made with an
@@ -252,4 +302,4 @@ The brief asked for this list in plain terms:
 Code layout: `src/world` (provinces, rivers, planner, recipes, chunk meshing, caves),
 `src/sites` (builders for each family), `src/player` (controller, collision, input,
 interaction), `src/render` (painted textures, sprites, atmosphere, hands), `src/ui`,
-`src/save`, `src/audio`.
+`src/save`, `src/audio`, `src/people` (other searchers, followers, the instanced figure renderer).

@@ -89,7 +89,8 @@ export const caveDarkUniform = { value: 0 };
 export function patchLantern(m: THREE.Material) {
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uLantern = lanternUniform;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWP = (modelMatrix * vec4(transformed,1.0)).xyz;');
+    // (instanced meshes carry their own per-instance matrix)
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n#ifdef USE_INSTANCING\nvWP = (modelMatrix * instanceMatrix * vec4(transformed,1.0)).xyz;\n#else\nvWP = (modelMatrix * vec4(transformed,1.0)).xyz;\n#endif');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform vec4 uLantern;')
       .replace('#include <opaque_fragment>', `
         { float ld = length(vWP - uLantern.xyz); float lf = uLantern.w * max(0.0, 1.0 - ld/10.0); lf *= lf;

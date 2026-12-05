@@ -13,6 +13,7 @@ import { planCore, DISTRICT } from '../src/world/planner';
 import { Rng } from '../src/core/rng';
 import { BUILDERS } from '../src/sites/registry';
 import type { SitePlan } from '../src/world/types';
+import { searchersIn } from '../src/world/searchers';
 
 const N = +(process.argv[2] ?? 3000);
 const seed = +(process.argv[3] ?? 1717);
@@ -52,6 +53,7 @@ const fallbacks = new Map<string, number>();
 const failures = new Map<string, number>();
 const provinces = new Map<string, number>();
 let sites = 0, empty = 0, unbuilt = 0;
+let searchers = 0; const looks = new Set<string>(), lines = new Set<string>(), poses = new Map<string, number>();
 const seen = new Set<string>();
 for (let n = 0; n < N; n++) {
   // addresses spread over a wide square (±120 districts = ±48 km), never the hand-made Reach
@@ -61,6 +63,10 @@ for (let n = 0; n < N; n++) {
   const d = planCore(w, i, j);
   provinces.set(d.province.type.id, (provinces.get(d.province.type.id) ?? 0) + 1);
   if (!d.sites.length) empty++;
+  for (const s of searchersIn(w, i, j)) {
+    searchers++; lines.add(s.line); poses.set(s.pose, (poses.get(s.pose) ?? 0) + 1);
+    const L = s.look; looks.add([L.coat, L.hat, L.hatCol, +L.staff, +L.lantern, +L.pack, L.skin, L.hair].join('|'));
+  }
   for (const f of d.failures) { const reason = f.replace(/^.*?: /, '').replace(/[\d.]+/g, '#'); const fam = f.split('@')[0]; const k = fam + ': ' + reason; failures.set(k, (failures.get(k) ?? 0) + 1); }
   for (const p of d.sites) {
     sites++;
@@ -93,6 +99,8 @@ console.log(`Distinct coarse layouts: ${layouts.size} of ${sites} places; ${dupL
 }
 const top = [...layouts].sort((a, c) => c[1] - a[1]).slice(0, 8);
 console.log(`Most repeated layouts:`); for (const [k, v] of top) console.log(`  ${v}×  ${k}`);
+console.log(`\nOther searchers (people who can join you): ${searchers} in ${N} districts (${(searchers / N).toFixed(2)} per district, about one every ${(N * 0.16 / Math.max(1, searchers)).toFixed(2)} km²)`);
+console.log(`  distinct looks: ${looks.size}; distinct opening lines: ${lines.size}; poses: ${[...poses].map(([k, v]) => k + ' ' + v).join(', ')}`);
 console.log(`\nFallbacks used (a planned family that did not fit became a cairn): ${[...fallbacks.values()].reduce((a, v) => a + v, 0)}`);
 for (const [k, v] of [...fallbacks].sort((a, c) => c[1] - a[1]).slice(0, 8)) console.log(`  ${v}×  ${k}`);
 console.log(`\nMost common recorded failures (combination rejected, then retried or replaced):`);

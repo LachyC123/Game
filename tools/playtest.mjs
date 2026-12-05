@@ -138,12 +138,19 @@ if (!ONLY || ONLY.includes('2')) {
   const { ctx, page, errors } = await open(); await begin(page);
   // the way in is a squeeze through the rubble at one side of the mouth
   await stage(page, -58.5, -183.55, Math.PI / 2, 0, undefined, 760); await settle(page);
-  if (ONLY) await shot(page, '_bell-approach');
+  // two companions walking with you (staged with the developer tool) must follow through the squeeze
+  await G(page, () => window.__game.companions.devRecruit(2, window.__game.player));
   const a = await pos(page);
   await walkToward(page, { x: -66.5, z: -183.55 }, 25, async () => (await pos(page))[0] < -65.6);
   const b = await pos(page);
   check(j, 'walked in through the mouth with W', dist(a, b) > 5, { from: a.map((v) => +v.toFixed(1)), to: b.map((v) => +v.toFixed(1)) });
   check(j, 'standing under the bell (roof overhead)', await G(page, () => window.__game.roofOver(8)));
+  // on into the bell, so the two behind have room to come through after you
+  await walkToward(page, { x: -71.5, z: -183.4 }, 10, async () => (await pos(page))[0] < -71);
+  await gsleep(page, 6);
+  const fol = await G(page, () => window.__game.companions.followers.map((f) => [+f.body.x.toFixed(1), +f.body.y.toFixed(1), +f.body.z.toFixed(1)]));
+  check(j, 'companions followed through the squeeze and stand inside too', fol.length === 2 && fol.every((f) => f[0] < -65.3), fol);
+  await walkToward(page, { x: -65.3, z: -183.8 }, 8, async () => (await pos(page))[0] > -66);
   await G(page, () => { const g = window.__game; g.player.yaw = 1.15; g.player.pitch = 0.5; });
   await sleep(1200);
   await shot(page, '02-under-the-bell');
@@ -177,6 +184,8 @@ if (!ONLY || ONLY.includes('4')) {
   const { ctx, page, errors } = await open(); await begin(page);
   await stage(page, 46, 66, 0.6, -0.1, undefined, 962); await settle(page);
   const lead = async () => G(page, () => { const s = window.__game.sites.loaded.get('reach:crossing'); const L = s.group.children[0]; return { x: L.position.x, z: L.position.z }; });
+  // three companions (staged with the developer tool) come too: they wade after the herd
+  await G(page, () => window.__game.companions.devRecruit(3, window.__game.player));
   // up the ramp and onto the deck itself (the ramps fold away when the beast rises)
   await walkToward(page, lead, 16, async () => G(page, () => /:platform$/.test(window.__game.player.riding?.id ?? '')));
   await walkToward(page, lead, 0.6);
@@ -194,6 +203,8 @@ if (!ONLY || ONLY.includes('4')) {
   await G(page, () => { const g = window.__game; g.player.yaw = 1.2; g.player.pitch = -0.2; });
   await sleep(800);
   await shot(page, '04-on-the-moving-crossing');
+  const wading = await G(page, () => { const g = window.__game, q = g.player.pos; return g.companions.followers.map((f) => +Math.hypot(q.x - f.body.x, q.z - f.body.z).toFixed(1)); });
+  check(j, 'companions wade after you, keeping within reach', wading.every((d) => d < 16), { metres: wading });
   check(j, 'no page errors', errors.length === 0, errors.slice(0, 3));
   await ctx.close();
 }
@@ -225,6 +236,48 @@ if (!ONLY || ONLY.includes('5')) {
   check(j, 'walked down the spiral ledge with W', y0 - y1 > 8, { waypoints: k, descended: +(y0 - y1).toFixed(1) });
   await stage(page, 55, -114, Math.atan2(-(59.4 - 55), -(-112.6 + 114)), 0.9, -13.2, 800); await settle(page, 7000);
   await shot(page, '05-rift-looking-back-to-daylight');
+  check(j, 'no page errors', errors.length === 0, errors.slice(0, 3));
+  await ctx.close();
+}
+
+// ---------------------------------------------------------------- 7. another searcher
+if (!ONLY || ONLY.includes('7')) {
+  const j = { name: 'Meeting another searcher; walking on together', checks: [] }; report.journeys.push(j);
+  console.log(j.name);
+  const { ctx, page, errors } = await open(); await begin(page);
+  await stage(page, -1, -25, 0, -0.1, undefined, 760); await settle(page, 8000);
+  const s0 = await G(page, () => { const g = window.__game; return [...g.companions['waiters'].values()].map((w) => w.plan).find((p) => p.id === 'searcher@reach#0'); });
+  check(j, 'a searcher waits by a fire up the bank from the start', !!s0, s0 && { at: [+s0.x.toFixed(1), +s0.z.toFixed(1)], pose: s0.pose });
+  await walkToward(page, { x: s0.x, z: s0.z }, 12, async () => G(page, () => (window.__game.focus?.id ?? '').startsWith('searcher')));
+  await G(page, () => { window.__game.player.pitch = -0.3; }); await gsleep(page, 0.3);
+  const focus = await G(page, () => window.__game.focus?.id ?? null);
+  check(j, 'looking at them offers "speak"', focus === 'searcher@reach#0', { focus });
+  await page.keyboard.press('KeyE'); await gsleep(page, 1);
+  const said = await page.textContent('#line');
+  check(j, 'they speak about their own child, once', /^\u201c.*My .*\u201d$/.test(said), said);
+  check(j, 'and join you', (await G(page, () => window.__game.companions.followers.length)) === 1);
+  await G(page, () => { window.__game.player.yaw = 0.35; window.__game.player.pitch = 0; });
+  await page.keyboard.down('KeyW'); await gsleep(page, 12); await page.keyboard.up('KeyW');
+  const gap = await G(page, () => { const g = window.__game, q = g.player.pos, f = g.companions.followers[0].body; return Math.hypot(q.x - f.x, q.z - f.z); });
+  check(j, 'they keep up a few steps behind as you walk', gap > 1 && gap < 6, { gap: +gap.toFixed(2) });
+  // more companions (staged with the developer tool), then a long walk
+  await G(page, () => window.__game.companions.devRecruit(14, window.__game.player));
+  await page.keyboard.down('KeyW'); await gsleep(page, 22); await page.keyboard.up('KeyW');
+  await G(page, () => { window.__game.player.yaw += Math.PI; window.__game.player.pitch = -0.12; }); await gsleep(page, 1.2);
+  await shot(page, '07-walking-together');
+  const spread = await G(page, () => { const g = window.__game, q = g.player.pos; return Math.max(...g.companions.followers.map((f) => Math.hypot(q.x - f.body.x, q.z - f.body.z))); });
+  check(j, 'fifteen companions follow in a loose column', spread < 30, { farthest: +spread.toFixed(1), n: await G(page, () => window.__game.companions.followers.length) });
+  await gsleep(page, 14);
+  const sitting = await G(page, () => window.__game.companions.followers.filter((f) => f.body.pose === 'sit').length);
+  check(j, 'when you stop, they gather round and most sit down', sitting >= 7, { sitting });
+  await shot(page, '08-resting-together');
+  await G(page, () => window.__game.saveNow('playtest'));
+  await sleep(800);
+  await page.reload();
+  await page.waitForFunction(() => window.__game && window.__game.sites);
+  await begin(page); await sleep(3000);
+  const back = await G(page, () => { const g = window.__game, q = g.player.pos; return { n: g.companions.followers.length, far: Math.max(...g.companions.followers.map((f) => Math.hypot(q.x - f.body.x, q.z - f.body.z))) }; });
+  check(j, 'after save and reload they are all still with you', back.n === 15 && back.far < 10, back);
   check(j, 'no page errors', errors.length === 0, errors.slice(0, 3));
   await ctx.close();
 }
